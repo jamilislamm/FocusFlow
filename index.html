@@ -2464,8 +2464,63 @@
         }
       }
 
+      function showAutoDismissBanner(titleText, bodyText) {
+        let banner = document.getElementById("auto-dismiss-phase-banner");
+        if (!banner) {
+          banner = document.createElement("div");
+          banner.id = "auto-dismiss-phase-banner";
+          banner.className =
+            "fixed top-14 right-4 z-50 max-w-xs bg-[#262221] border border-[#E84A43]/50 text-stone-100 rounded-xl p-3.5 shadow-2xl transition-all duration-300";
+          document.body.appendChild(banner);
+        }
+        banner.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-[#E84A43]">${titleText}</div>
+              <div class="text-xs text-stone-200 mt-0.5">${bodyText}</div>
+            </div>
+            <button type="button" id="close-phase-banner-btn" class="text-stone-400 hover:text-stone-100 text-xs leading-none">✕</button>
+          </div>
+        `;
+        banner.classList.remove("hidden", "opacity-0");
+        banner
+          .querySelector("#close-phase-banner-btn")
+          ?.addEventListener("click", () => {
+            banner.classList.add("hidden");
+          });
+        clearTimeout(window._phaseBannerTimer);
+        window._phaseBannerTimer = setTimeout(() => {
+          banner.classList.add("opacity-0");
+          setTimeout(() => banner.classList.add("hidden"), 300);
+        }, 5000);
+      }
+
+      function triggerActionNotification(actionName, titleText, bodyText) {
+        const fullTitle = `${actionName} — ${titleText}`;
+        showToast(`${actionName}: ${bodyText}`);
+        showAutoDismissBanner(fullTitle, bodyText);
+        if ("Notification" in window && Notification.permission === "granted") {
+          const n = new Notification(fullTitle, {
+            body: bodyText,
+            tag: "focusflow-session-status",
+            renotify: true,
+            silent: false,
+          });
+          setTimeout(() => {
+            try {
+              n.close();
+            } catch (e) {}
+          }, 4000);
+        }
+      }
+
       function advanceOrCompleteTimer(skipped = false) {
         playPhaseBeep();
+        const prevPhase = state.timer.phases[state.timer.phaseIndex];
+        const action = state.actions.find((a) => a.id === state.timer.actionId);
+        const actionName = action ? action.name : "Focus Session";
+        const prevKindLabel = prevPhase?.kind === "break" ? "Break" : "Focus";
+
         const nextIdx = state.timer.phaseIndex + 1;
         if (nextIdx < state.timer.phases.length) {
           const nextPhase = state.timer.phases[nextIdx];
@@ -2474,17 +2529,21 @@
           state.timer.phaseEndsAt = Date.now() + state.timer.phaseDurationMs;
           state.timer.remainingMs = state.timer.phaseDurationMs;
           state.timer.status = "running";
-          const msg = `${nextPhase.kind === "break" ? "Break" : "Focus"} started (${nextPhase.minutes}m)`;
-          showToast(msg);
-          if (
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            new Notification("FocusFlow", { body: msg });
-          }
+          const nextKindLabel = nextPhase.kind === "break" ? "Break" : "Focus";
+          const verb = skipped ? "skipped" : "completed";
+          triggerActionNotification(
+            actionName,
+            `${prevKindLabel} ${verb}`,
+            `${nextKindLabel} started (${nextPhase.minutes}m)`,
+          );
           renderFocusPanel();
           lucide.createIcons();
         } else {
+          triggerActionNotification(
+            actionName,
+            `${prevKindLabel} completed`,
+            `All phases finished for "${actionName}"`,
+          );
           finishAndSaveTimerSession();
         }
       }
@@ -2496,9 +2555,12 @@
         const action = state.actions.find((a) => a.id === state.timer.actionId);
 
         if (action && elapsedMs >= 60000) {
+          const durLabel = formatDuration(Math.round(elapsedMs / 60000));
           saveSessionWithMidnightSplit(action, startAt, endAt, "timer");
-          showToast(
-            `Saved ${formatDuration(Math.round(elapsedMs / 60000))} session for "${action.name}"`,
+          triggerActionNotification(
+            action.name,
+            "Session Completed & Saved",
+            `${durLabel} logged for "${action.name}"`,
           );
         } else {
           showToast("Session under 1 minute was not saved.");
@@ -3692,19 +3754,29 @@
             menu.classList.remove("hidden");
           });
 
+        function closeSessionContextMenu() {
+          document
+            .getElementById("session-context-menu")
+            .classList.add("hidden");
+          contextMenuTargetSessionId = null;
+        }
+
         document
           .getElementById("ctx-edit-session")
-          .addEventListener("click", () => {
-            if (contextMenuTargetSessionId)
-              openSessionModal(contextMenuTargetSessionId);
+          .addEventListener("click", (e) => {
+            e.stopPropagation();
+            const targetId = contextMenuTargetSessionId;
+            closeSessionContextMenu();
+            if (targetId) openSessionModal(targetId);
           });
         document
           .getElementById("ctx-delete-session")
-          .addEventListener("click", () => {
-            if (!contextMenuTargetSessionId) return;
-            state.sessions = state.sessions.filter(
-              (s) => s.id !== contextMenuTargetSessionId,
-            );
+          .addEventListener("click", (e) => {
+            e.stopPropagation();
+            const targetId = contextMenuTargetSessionId;
+            closeSessionContextMenu();
+            if (!targetId) return;
+            state.sessions = state.sessions.filter((s) => s.id !== targetId);
             saveState();
             renderAll();
             showToast("Session deleted");
