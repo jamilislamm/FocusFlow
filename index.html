@@ -1,0 +1,4340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFlow — Action & Timeline Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <style>
+      :root {
+        --bg-main: #242120;
+        --bg-panel: #282423;
+        --bg-card: #332e2d;
+        --bg-hover: #3e3837;
+        --accent-crimson: #e84a43;
+        --accent-amber: #e5a00d;
+        --accent-copper: #ea580c;
+        --accent-plum: #a855f7;
+        --focus-red: #e84a43;
+        --break-green: #10b981;
+        --text-primary: #f3f1f0;
+        --text-secondary: #a39e9c;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-primary);
+        overflow-x: hidden;
+        user-select: none;
+      }
+
+      .font-mono-num {
+        font-family: "JetBrains Mono", monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #4a4443;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #635b59;
+      }
+
+      .dial-needle-glow {
+        filter: drop-shadow(0 0 8px currentColor);
+      }
+
+      .glass-pill {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+    <!-- TOP APPLICATION HEADER -->
+    <header
+      class="h-12 px-4 border-b border-white/10 bg-[#1F1C1B] flex items-center justify-between shrink-0 z-30"
+    >
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-[#FF5F56]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#FFBD2E]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#27C93F]"></span>
+        </div>
+        <span
+          class="text-xs font-semibold tracking-wider uppercase text-stone-300 ml-1 flex items-center gap-1.5"
+        >
+          <i data-lucide="flame" class="w-3.5 h-3.5 text-[#E84A43]"></i>
+          FocusFlow
+        </span>
+      </div>
+
+      <!-- Live Daily Totals Pill -->
+      <div
+        class="hidden md:flex items-center gap-4 text-xs bg-[#2B2726] px-3.5 py-1.5 rounded-full border border-white/5"
+      >
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-stone-400"></span>
+          <span class="text-stone-400">Planned:</span>
+          <span
+            id="header-planned-total"
+            class="font-mono-num font-semibold text-stone-200"
+            >0h 00m</span
+          >
+        </div>
+        <div class="w-px h-3 bg-white/10"></div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#E84A43]"></span>
+          <span class="text-stone-400">Actual:</span>
+          <span
+            id="header-actual-total"
+            class="font-mono-num font-semibold text-[#E84A43]"
+            >0h 00m</span
+          >
+        </div>
+      </div>
+
+      <!-- Right Controls: Analytics Dashboard, User Profile & Logout -->
+      <div class="flex items-center gap-2">
+        <button
+          id="open-dashboard-btn"
+          class="text-xs bg-[#2E2928] hover:bg-[#3A3433] text-stone-200 border border-white/10 font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
+        >
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#E84A43]"></i>
+          <span>Dashboard</span>
+        </button>
+        <div
+          id="user-badge"
+          class="hidden sm:flex items-center gap-1.5 bg-[#2B2726] px-2.5 py-1 rounded-full border border-white/5"
+        >
+          <img
+            id="user-avatar"
+            src=""
+            alt=""
+            class="hidden w-4 h-4 rounded-full object-cover"
+          />
+          <span
+            id="user-initials"
+            class="w-4 h-4 rounded-full bg-[#E84A43]/20 text-[#E84A43] text-[10px] font-bold flex items-center justify-center"
+            >U</span
+          >
+          <span
+            id="user-display-name"
+            class="text-xs text-stone-300 max-w-[100px] truncate"
+            >User</span
+          >
+        </div>
+        <button
+          type="button"
+          id="logout-btn"
+          title="Sign Out"
+          class="hidden p-1.5 rounded-lg bg-[#2B2726] hover:bg-[#363231] text-stone-400 hover:text-stone-100 border border-white/5 transition"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- FIREBASE AUTH OVERLAY SCREEN -->
+    <div
+      id="auth-screen"
+      class="hidden fixed inset-0 z-50 bg-[#242120] flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div
+        class="w-full max-w-md bg-[#2B2827] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl"
+      >
+        <div class="flex items-center justify-center gap-2.5 mb-2">
+          <div
+            class="w-9 h-9 rounded-xl bg-[#E84A43]/15 border border-[#E84A43]/30 flex items-center justify-center"
+          >
+            <i data-lucide="flame" class="w-5 h-5 text-[#E84A43]"></i>
+          </div>
+          <span class="text-xl font-bold tracking-tight text-stone-100"
+            >FocusFlow</span
+          >
+        </div>
+        <p class="text-xs text-stone-400 text-center mb-6">
+          Sign in to sync your Actions & Sessions across devices
+        </p>
+
+        <div
+          class="grid grid-cols-2 bg-[#211E1D] p-1 rounded-xl mb-5 border border-white/5"
+        >
+          <button
+            type="button"
+            id="auth-tab-login"
+            class="py-2 text-xs font-semibold rounded-lg bg-[#363231] text-stone-100 transition"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            id="auth-tab-signup"
+            class="py-2 text-xs font-semibold rounded-lg text-stone-400 hover:text-stone-200 transition"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <form id="auth-form" class="space-y-3.5">
+          <div id="auth-name-wrap" class="hidden">
+            <label class="block text-xs text-stone-400 mb-1">Full Name</label>
+            <input
+              id="auth-name"
+              type="text"
+              placeholder="Alex Rivera"
+              class="w-full bg-[#211E1D] text-sm text-stone-100 px-3.5 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1"
+              >Email Address</label
+            >
+            <input
+              id="auth-email"
+              type="email"
+              required
+              placeholder="you@example.com"
+              class="w-full bg-[#211E1D] text-sm text-stone-100 px-3.5 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs text-stone-400">Password</label>
+              <button
+                type="button"
+                id="auth-forgot-btn"
+                class="text-[11px] text-[#E84A43] hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <input
+              id="auth-password"
+              type="password"
+              required
+              placeholder="••••••••"
+              class="w-full bg-[#211E1D] text-sm text-stone-100 px-3.5 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            />
+          </div>
+          <div
+            id="auth-error-msg"
+            class="hidden text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2"
+          ></div>
+          <div
+            id="auth-info-msg"
+            class="hidden text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2"
+          ></div>
+          <button
+            type="submit"
+            id="auth-submit-btn"
+            class="w-full bg-[#E84A43] hover:bg-[#d63e37] text-white font-semibold text-sm py-2.5 rounded-xl transition"
+          >
+            Sign In
+          </button>
+        </form>
+
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-white/10"></div>
+          </div>
+          <div class="relative flex justify-center text-[11px] uppercase">
+            <span class="bg-[#2B2827] px-2.5 text-stone-500"
+              >or continue with</span
+            >
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="auth-google-btn"
+          class="w-full bg-[#363231] hover:bg-[#423D3C] text-stone-100 font-medium text-xs py-2.5 px-4 rounded-xl border border-white/10 transition flex items-center justify-center gap-2.5"
+        >
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="mt-4 pt-3 border-t border-white/5 text-center">
+          <button
+            type="button"
+            id="auth-local-demo-btn"
+            class="text-[11px] text-stone-400 hover:text-stone-200 underline"
+          >
+            Continue in Local Mode (Offline)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main
+      id="workspace-main"
+      class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden pb-14 lg:pb-0"
+    >
+      <!-- COLUMN 1: FOCUS TIMER -->
+      <section
+        id="col-focus"
+        class="w-full lg:w-[365px] xl:w-[400px] bg-[#262221] border-b lg:border-b-0 lg:border-r border-white/10 p-5 flex flex-col items-center justify-between shrink-0 overflow-y-auto"
+      >
+        <!-- Top Action Selector & Phase Chips -->
+        <div class="w-full flex flex-col items-center">
+          <h1
+            class="text-lg font-semibold text-stone-100 tracking-tight mb-2.5"
+          >
+            Focus Session
+          </h1>
+
+          <!-- Action Dropdown Selector -->
+          <div class="w-full max-w-[310px] mb-2.5">
+            <div class="relative">
+              <select
+                id="focus-action-select"
+                class="w-full appearance-none bg-[#322D2C] text-stone-100 text-xs font-medium pl-8 pr-8 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43] cursor-pointer"
+              >
+                <option value="">Select an Action to focus...</option>
+              </select>
+              <span
+                id="focus-action-dot"
+                class="w-2.5 h-2.5 rounded-full bg-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              ></span>
+              <i
+                data-lucide="chevron-down"
+                class="w-4 h-4 text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              ></i>
+            </div>
+          </div>
+
+          <!-- Active Phase Sequence Chips -->
+          <div
+            id="focus-phase-chips"
+            class="flex flex-wrap items-center justify-center gap-1.5 min-h-[26px] max-w-[320px]"
+          >
+            <span class="text-[11px] text-stone-500"
+              >Create or select an Action first</span
+            >
+          </div>
+        </div>
+
+        <!-- Center Full-Circle Analog Timer Dial (Always Red for Focus, Green for Break) -->
+        <div class="my-3 relative flex items-center justify-center">
+          <div
+            class="relative w-[235px] h-[235px] sm:w-[255px] sm:h-[255px] flex items-center justify-center"
+          >
+            <svg
+              id="timer-dial"
+              viewBox="0 0 260 260"
+              class="w-full h-full touch-none"
+            >
+              <circle
+                cx="130"
+                cy="130"
+                r="118"
+                fill="none"
+                stroke="rgba(255,255,255,0.04)"
+                stroke-width="1"
+              />
+              <circle cx="130" cy="130" r="78" fill="#332827" />
+
+              <!-- Full-Circle Countdown Wedge -->
+              <path id="dial-sector" d="" fill="#E84A43" opacity="0.88" />
+
+              <!-- 60 Ticks -->
+              <g id="dial-ticks"></g>
+
+              <!-- Clockwise Needle -->
+              <g
+                id="dial-needle-group"
+                transform="rotate(0 130 130)"
+                style="color: #ff4b42"
+              >
+                <line
+                  x1="130"
+                  y1="130"
+                  x2="130"
+                  y2="34"
+                  stroke="currentColor"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  class="dial-needle-glow"
+                />
+              </g>
+
+              <!-- Center Mode Label Badge -->
+              <circle
+                cx="130"
+                cy="130"
+                r="24"
+                fill="#242120"
+                stroke="rgba(255,255,255,0.14)"
+                stroke-width="1.5"
+              />
+              <text
+                id="dial-mode-label"
+                x="130"
+                y="133"
+                text-anchor="middle"
+                fill="#F3F1F0"
+                font-size="9.5"
+                font-weight="700"
+                letter-spacing="0.06em"
+              >
+                FOCUS
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Bottom Digital Readout, Controls & Session-Only Phase Editor -->
+        <div class="w-full flex flex-col items-center">
+          <div
+            id="digital-timer"
+            class="font-mono-num text-3xl font-bold text-stone-100 tracking-wider mb-1"
+          >
+            25:00
+          </div>
+
+          <!-- 12-Hour Start -> End Range -->
+          <div
+            class="glass-pill px-3.5 py-1 rounded-full text-xs font-mono-num text-stone-400 mb-3 flex items-center gap-2"
+          >
+            <span id="timer-start-time">12:00 PM</span>
+            <span>→</span>
+            <span id="timer-end-time" class="text-stone-200">12:30 PM</span>
+          </div>
+
+          <!-- Primary Timer Controls -->
+          <div class="flex items-center gap-2 w-full max-w-[310px]">
+            <button
+              id="timer-toggle-btn"
+              class="flex-1 bg-[#E84A43] hover:bg-[#d63e37] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-[#E84A43]/20 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i
+                id="timer-toggle-icon"
+                data-lucide="play"
+                class="w-4 h-4 fill-current"
+              ></i>
+              <span id="timer-toggle-text">Start</span>
+            </button>
+
+            <button
+              id="timer-skip-btn"
+              title="Skip to Next Phase"
+              class="hidden bg-[#35302F] hover:bg-[#443E3C] text-stone-200 p-2.5 rounded-xl border border-white/10 transition"
+            >
+              <i data-lucide="skip-forward" class="w-4 h-4"></i>
+            </button>
+
+            <button
+              id="timer-finish-btn"
+              title="Finish & Save Session"
+              class="hidden bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 p-2.5 rounded-xl transition"
+            >
+              <i data-lucide="check" class="w-4 h-4"></i>
+            </button>
+
+            <button
+              id="timer-cancel-btn"
+              title="Cancel Timer"
+              class="hidden bg-[#35302F] hover:bg-red-500/20 text-stone-400 hover:text-red-300 p-2.5 rounded-xl border border-white/10 transition"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Session-Specific Temporary Phase Editor (Does NOT modify the saved Action) -->
+          <div
+            id="session-phase-editor"
+            class="hidden w-full max-w-[310px] mt-3 bg-[#2E2928] border border-white/10 rounded-xl p-2.5"
+          >
+            <div class="flex items-center justify-between mb-1.5">
+              <span
+                class="text-[11px] font-medium text-stone-300 flex items-center gap-1"
+              >
+                <i
+                  data-lucide="sliders-horizontal"
+                  class="w-3 h-3 text-[#E84A43]"
+                ></i>
+                Session Phases
+              </span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  id="add-temp-focus-btn"
+                  class="text-[10px] px-2 py-0.5 rounded bg-[#181514] border border-white/15 text-stone-100 hover:bg-white/10"
+                >
+                  + Focus
+                </button>
+                <button
+                  type="button"
+                  id="add-temp-break-btn"
+                  class="text-[10px] px-2 py-0.5 rounded bg-[#181514] border border-white/15 text-stone-100 hover:bg-white/10"
+                >
+                  + Break
+                </button>
+              </div>
+            </div>
+            <div
+              id="temp-phase-list"
+              class="space-y-1.5 max-h-[115px] overflow-y-auto pr-0.5"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 2: 24-HOUR ZOOMABLE TIMELINE -->
+      <section
+        id="col-timeline"
+        class="flex-1 bg-[#292524] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col min-w-[320px] lg:overflow-hidden relative"
+      >
+        <!-- Date Strip & Zoom Header -->
+        <div class="p-3.5 border-b border-white/10 bg-[#252120] shrink-0">
+          <div
+            class="flex items-center justify-between max-w-xl mx-auto gap-2 mb-2.5"
+          >
+            <button
+              id="prev-day-btn"
+              title="Previous Day (←)"
+              class="p-1.5 rounded-lg bg-[#322D2C] hover:bg-[#3F3938] text-stone-300 transition"
+            >
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+
+            <div id="week-strip" class="grid grid-cols-7 gap-1.5 flex-1"></div>
+
+            <button
+              id="next-day-btn"
+              title="Next Day (→)"
+              class="p-1.5 rounded-lg bg-[#322D2C] hover:bg-[#3F3938] text-stone-300 transition"
+            >
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Date Title, Today Jump, & Zoom Controls -->
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 max-w-2xl mx-auto"
+          >
+            <div class="flex items-center gap-2 relative">
+              <button
+                id="open-calendar-btn"
+                class="text-sm sm:text-base font-semibold text-stone-100 hover:text-[#E84A43] transition flex items-center gap-1.5"
+              >
+                <span id="selected-date-title">Tuesday, 1 December 2026</span>
+                <i
+                  data-lucide="calendar"
+                  class="w-3.5 h-3.5 text-stone-400"
+                ></i>
+              </button>
+
+              <button
+                id="today-jump-btn"
+                class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#E84A43] text-white hover:bg-[#d63e37] transition"
+              >
+                Today
+              </button>
+
+              <!-- Mini Calendar Popover -->
+              <div
+                id="mini-calendar-popover"
+                class="hidden absolute top-9 left-0 z-40 w-64 bg-[#2B2726] border border-white/15 rounded-2xl p-3 shadow-2xl"
+              >
+                <div class="flex items-center justify-between mb-2">
+                  <button
+                    id="cal-prev-month"
+                    class="p-1 rounded hover:bg-white/10 text-stone-300"
+                  >
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <span
+                    id="cal-month-label"
+                    class="text-xs font-semibold text-stone-100"
+                    >December 2026</span
+                  >
+                  <button
+                    id="cal-next-month"
+                    class="p-1 rounded hover:bg-white/10 text-stone-300"
+                  >
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <div
+                  class="grid grid-cols-7 text-center text-[10px] text-stone-500 font-semibold mb-1"
+                >
+                  <span>S</span><span>M</span><span>T</span><span>W</span
+                  ><span>T</span><span>F</span><span>S</span>
+                </div>
+                <div
+                  id="cal-days-grid"
+                  class="grid grid-cols-7 gap-1 text-center text-xs"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div
+              class="flex items-center gap-1.5 bg-[#312C2B] px-2 py-1 rounded-lg border border-white/5 text-xs"
+            >
+              <button
+                id="zoom-out-btn"
+                title="Zoom Out"
+                class="p-1 hover:bg-white/10 rounded text-stone-300"
+              >
+                <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+              </button>
+              <span
+                id="zoom-level-label"
+                class="font-mono-num text-[11px] text-stone-300 w-10 text-center"
+                >1.2x</span
+              >
+              <button
+                id="zoom-in-btn"
+                title="Zoom In"
+                class="p-1 hover:bg-white/10 rounded text-stone-300"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Column Headers -->
+          <div
+            class="grid grid-cols-2 gap-2 max-w-2xl mx-auto mt-2.5 pt-2 border-t border-white/5 text-[11px] font-medium text-stone-400"
+          >
+            <div class="flex items-center justify-center gap-1.5 pl-10">
+              <span class="w-2 h-2 rounded-sm bg-stone-500"></span>
+              <span>PLANNED (Read-only)</span>
+            </div>
+            <div class="flex items-center justify-between px-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-sm bg-[#E84A43]"></span>
+                <span>ACTUAL SESSIONS</span>
+              </div>
+              <button
+                id="add-manual-session-btn"
+                class="text-[11px] px-2 py-0.5 rounded bg-[#E84A43]/20 hover:bg-[#E84A43] text-[#E84A43] hover:text-white font-semibold transition flex items-center gap-1"
+              >
+                <i data-lucide="plus" class="w-3 h-3"></i> Session
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable 24-Hour Timeline Canvas -->
+        <div
+          id="timeline-scroll-container"
+          class="flex-1 overflow-y-auto relative px-2 sm:px-4 py-3"
+        >
+          <div
+            id="timeline-grid"
+            class="relative w-full max-w-2xl mx-auto"
+            style="height: 1728px"
+          >
+            <!-- Grid Lines Layer -->
+            <div
+              id="timeline-lines-layer"
+              class="absolute inset-0 pointer-events-none"
+            ></div>
+
+            <!-- Exact Current Time Red Line -->
+            <div
+              id="current-time-line"
+              class="hidden absolute left-14 right-0 z-20 pointer-events-none flex items-center -translate-y-1/2"
+            >
+              <span
+                class="w-2.5 h-2.5 rounded-full bg-[#E84A43] -ml-1.5 shadow shadow-[#E84A43]"
+              ></span>
+              <div class="flex-1 h-[1.5px] bg-[#E84A43]"></div>
+              <span
+                id="current-time-badge"
+                class="text-[10px] font-mono-num bg-[#E84A43] text-white px-1.5 py-0.2 rounded ml-1"
+              ></span>
+            </div>
+
+            <!-- Planned Blocks Column (Left) -->
+            <div
+              id="planned-blocks-layer"
+              class="absolute top-0 bottom-0 left-16 right-[50%] pr-1.5 border-r border-white/5"
+            ></div>
+
+            <!-- Actual Blocks Column (Right) -->
+            <div
+              id="actual-blocks-layer"
+              class="absolute top-0 bottom-0 left-[50%] right-1 pl-1.5"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 3: ACTIONS PANEL (Remaining Today + All Actions) -->
+      <section
+        id="col-actions"
+        class="w-full lg:w-[350px] xl:w-[380px] bg-[#242120] flex flex-col shrink-0 lg:overflow-hidden"
+      >
+        <!-- Header & New Action CTA -->
+        <div
+          class="p-3.5 border-b border-white/10 bg-[#201D1C] flex items-center justify-between"
+        >
+          <h2 class="text-sm font-semibold text-stone-100">Actions</h2>
+          <button
+            id="open-new-action-btn"
+            class="text-xs bg-[#E84A43] hover:bg-[#d63e37] text-white font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-md shadow-[#E84A43]/20"
+          >
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Action
+          </button>
+        </div>
+
+        <!-- Sub-Tabs: Remaining Today vs All Actions -->
+        <div class="px-3.5 pt-3 pb-2 border-b border-white/5 bg-[#23201F]">
+          <div class="flex bg-[#2E2928] p-1 rounded-xl">
+            <button
+              id="tab-remaining-btn"
+              class="flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
+            >
+              Remaining Today
+            </button>
+            <button
+              id="tab-all-actions-btn"
+              class="flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition"
+            >
+              All Actions
+            </button>
+          </div>
+
+          <!-- Completion Threshold Control (Only shown on Remaining Today tab) -->
+          <div
+            id="threshold-control-bar"
+            class="mt-2.5 flex items-center justify-between bg-[#2B2726] px-3 py-1.5 rounded-lg border border-white/5 text-xs"
+          >
+            <span class="text-stone-400">Hide if completed ≥</span>
+            <div class="flex items-center gap-1">
+              <input
+                id="completion-threshold-input"
+                type="number"
+                min="1"
+                max="100"
+                value="70"
+                class="w-12 bg-[#1F1C1B] text-stone-100 font-mono-num text-center text-xs py-1 rounded border border-white/10 focus:outline-none focus:border-[#E84A43]"
+              />
+              <span class="text-stone-300 font-mono-num">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scrollable Actions List -->
+        <div
+          id="actions-list-container"
+          class="flex-1 overflow-y-auto p-3.5 space-y-3"
+        ></div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM TAB BAR (< lg) -->
+    <nav
+      class="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#1F1C1B] border-t border-white/10 flex items-center justify-around z-40"
+    >
+      <button
+        data-mobile-tab="focus"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-[#E84A43] font-medium"
+      >
+        <i data-lucide="timer" class="w-4 h-4"></i><span>Focus</span>
+      </button>
+      <button
+        data-mobile-tab="timeline"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-stone-400"
+      >
+        <i data-lucide="calendar-clock" class="w-4 h-4"></i
+        ><span>Timeline</span>
+      </button>
+      <button
+        data-mobile-tab="actions"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-stone-400"
+      >
+        <i data-lucide="layers" class="w-4 h-4"></i><span>Actions</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CREATE / EDIT ACTION MODAL                       -->
+    <!-- ========================================================= -->
+    <div
+      id="action-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+    >
+      <div
+        class="bg-[#292524] border border-white/15 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl"
+      >
+        <div
+          class="px-5 py-4 border-b border-white/10 flex items-center justify-between shrink-0"
+        >
+          <h3
+            id="action-modal-title"
+            class="text-base font-semibold text-stone-100"
+          >
+            New Action
+          </h3>
+          <button
+            id="close-action-modal-btn"
+            class="text-stone-400 hover:text-stone-200"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="action-form" class="p-5 overflow-y-auto space-y-4 flex-1">
+          <input type="hidden" id="action-edit-id" value="" />
+
+          <!-- Name & Theme-Matched Colors -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-medium text-stone-300 mb-1"
+                >Action Name *</label
+              >
+              <input
+                id="action-name-input"
+                type="text"
+                required
+                placeholder="e.g. Deep Work, Meditation"
+                class="w-full bg-[#1F1C1B] text-sm text-stone-100 px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-300 mb-1"
+                >Session Color (Theme-Matched)</label
+              >
+              <div
+                id="action-color-swatches"
+                class="flex items-center gap-2.5 pt-1"
+              >
+                <!-- Populated via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Starts On Date -->
+          <div>
+            <label class="block text-xs font-medium text-stone-300 mb-1"
+              >Starts On</label
+            >
+            <input
+              id="action-starts-on"
+              type="date"
+              required
+              class="bg-[#1F1C1B] text-xs text-stone-100 px-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            />
+          </div>
+
+          <!-- Time Slots Section -->
+          <div class="border-t border-white/10 pt-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-stone-200"
+                >Time Slots *</label
+              >
+              <button
+                type="button"
+                id="add-slot-btn"
+                class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-stone-200 flex items-center gap-1"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Slot
+              </button>
+            </div>
+            <div id="action-slots-container" class="space-y-3"></div>
+            <p
+              id="slot-overlap-warning"
+              class="hidden text-xs text-amber-400 mt-1.5"
+            >
+              Note: Two slots in this Action overlap.
+            </p>
+          </div>
+
+          <!-- Phases Section -->
+          <div class="border-t border-white/10 pt-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <label class="text-xs font-semibold text-stone-200"
+                  >Focus & Break Phases</label
+                >
+                <p class="text-[11px] text-stone-400">
+                  Optional. Total phase minutes cannot exceed slot duration.
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="add-focus-phase-btn"
+                  class="text-xs px-2 py-1 rounded-lg bg-[#E84A43]/20 text-[#E84A43] hover:bg-[#E84A43]/30"
+                >
+                  + Focus
+                </button>
+                <button
+                  type="button"
+                  id="add-break-phase-btn"
+                  class="text-xs px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
+                >
+                  + Break
+                </button>
+              </div>
+            </div>
+
+            <div id="action-phases-container" class="space-y-2"></div>
+            <div
+              id="phase-budget-status"
+              class="mt-2 text-xs font-mono-num text-stone-400"
+            ></div>
+          </div>
+        </form>
+
+        <div
+          class="px-5 py-3.5 border-t border-white/10 bg-[#221F1E] flex items-center justify-end gap-2 shrink-0 rounded-b-2xl"
+        >
+          <button
+            type="button"
+            id="cancel-action-modal-btn"
+            class="px-4 py-2 text-xs text-stone-400 hover:text-stone-200"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="action-form"
+            id="save-action-btn"
+            class="px-5 py-2 text-xs font-semibold bg-[#E84A43] hover:bg-[#d63e37] text-white rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Save Action
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: PAUSE / DELETE ACTION MODAL                      -->
+    <!-- ========================================================= -->
+    <div
+      id="delete-action-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#292524] border border-white/15 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4"
+      >
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-stone-100">Manage Action</h3>
+          <button
+            id="close-delete-modal-btn"
+            class="text-stone-400 hover:text-stone-200"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <p class="text-xs text-stone-300 leading-relaxed">
+          Choose how you want to handle
+          <b id="delete-target-name" class="text-white"></b>:
+        </p>
+
+        <div class="space-y-2.5">
+          <button
+            id="confirm-pause-action-btn"
+            class="w-full text-left p-3.5 rounded-xl bg-[#342F2E] hover:bg-[#3F3938] border border-white/10 transition"
+          >
+            <div
+              class="text-xs font-semibold text-amber-300 flex items-center gap-1.5"
+            >
+              <i data-lucide="pause-circle" class="w-4 h-4"></i> Stop / Pause
+              From Now On (Keep History)
+            </div>
+            <p class="text-[11px] text-stone-400 mt-1">
+              Stops generating future schedules starting today while keeping all
+              past history intact. You can resume this Action anytime later
+              without filling the paused gap.
+            </p>
+          </button>
+
+          <div
+            class="p-3.5 rounded-xl bg-red-950/30 border border-red-500/25 space-y-2"
+          >
+            <div
+              class="text-xs font-semibold text-red-400 flex items-center gap-1.5"
+            >
+              <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Everything
+              Permanently
+            </div>
+            <p class="text-[11px] text-stone-400">
+              Deletes this Action and all of its logged sessions. Type the
+              Action name below to confirm:
+            </p>
+            <input
+              id="delete-confirm-input"
+              type="text"
+              placeholder="Type exact action name..."
+              class="w-full bg-[#1F1C1B] text-xs text-stone-100 px-3 py-2 rounded-lg border border-white/10 focus:outline-none focus:border-red-500"
+            />
+            <button
+              id="confirm-hard-delete-btn"
+              disabled
+              class="w-full py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition"
+            >
+              Permanently Delete Action & Sessions
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CREATE / EDIT ACTUAL SESSION MODAL               -->
+    <!-- ========================================================= -->
+    <div
+      id="session-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#292524] border border-white/15 rounded-2xl w-full max-w-md p-5 shadow-2xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <h3
+            id="session-modal-title"
+            class="text-base font-semibold text-stone-100"
+          >
+            Log Session
+          </h3>
+          <button
+            id="close-session-modal-btn"
+            class="text-stone-400 hover:text-stone-200"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="session-form" class="space-y-4">
+          <input type="hidden" id="session-edit-id" value="" />
+
+          <div>
+            <label class="block text-xs font-medium text-stone-300 mb-1"
+              >Action *</label
+            >
+            <select
+              id="session-action-select"
+              required
+              class="w-full bg-[#1F1C1B] text-xs text-stone-100 px-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            ></select>
+          </div>
+
+          <!-- Cleanly Contained Typed 12-Hour Inputs -->
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#211E1D] p-3 rounded-xl border border-white/5"
+          >
+            <div>
+              <label class="block text-[11px] font-medium text-stone-400 mb-1"
+                >Start Time (Type + A/P)</label
+              >
+              <div id="session-start-picker"></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-stone-400 mb-1"
+                >End Time (Type + A/P)</label
+              >
+              <div id="session-end-picker"></div>
+            </div>
+          </div>
+
+          <!-- Quick Duration Presets & Custom Minutes -->
+          <div>
+            <label class="block text-[11px] font-medium text-stone-400 mb-1.5"
+              >Duration (Auto-adjusts End Time)</label
+            >
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-sess-dur="15"
+                class="sess-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                15m
+              </button>
+              <button
+                type="button"
+                data-sess-dur="30"
+                class="sess-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                30m
+              </button>
+              <button
+                type="button"
+                data-sess-dur="45"
+                class="sess-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                45m
+              </button>
+              <button
+                type="button"
+                data-sess-dur="60"
+                class="sess-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                60m
+              </button>
+              <div
+                class="flex items-center gap-1 ml-auto bg-[#1F1C1B] px-2 py-1 rounded-lg border border-white/10"
+              >
+                <input
+                  id="session-custom-duration"
+                  type="number"
+                  min="1"
+                  max="1440"
+                  value="30"
+                  class="w-12 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none"
+                />
+                <span class="text-[11px] text-stone-400">min</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex items-center justify-between pt-2 border-t border-white/10"
+          >
+            <button
+              type="button"
+              id="modal-delete-session-btn"
+              class="hidden text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+            >
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+            </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                id="cancel-session-modal-btn"
+                class="px-3.5 py-2 text-xs text-stone-400 hover:text-stone-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-2 text-xs font-semibold bg-[#E84A43] hover:bg-[#d63e37] text-white rounded-xl"
+              >
+                Save Session
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: ADVANCED ANALYTICS DASHBOARD                     -->
+    <!-- ========================================================= -->
+    <div
+      id="dashboard-modal"
+      class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-5"
+    >
+      <div
+        class="bg-[#23201F] border border-white/15 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+      >
+        <!-- Dashboard Top Header -->
+        <div
+          class="px-5 py-4 border-b border-white/10 bg-[#1E1B1A] flex flex-wrap items-center justify-between gap-3 shrink-0"
+        >
+          <div class="flex items-center gap-2.5">
+            <div
+              class="w-8 h-8 rounded-xl bg-[#E84A43]/20 border border-[#E84A43]/40 flex items-center justify-center text-[#E84A43]"
+            >
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-stone-100">
+                Performance & Consistency Analytics
+              </h2>
+              <p class="text-[11px] text-stone-400">
+                Planned vs Actual execution, repeated action metrics &
+                productivity index
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="flex bg-[#2D2827] p-1 rounded-xl border border-white/5">
+              <button
+                data-dash-range="7"
+                class="dash-range-btn px-3 py-1 text-xs font-medium rounded-lg bg-[#E84A43] text-white"
+              >
+                Weekly (7d)
+              </button>
+              <button
+                data-dash-range="30"
+                class="dash-range-btn px-3 py-1 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200"
+              >
+                Monthly (30d)
+              </button>
+            </div>
+            <button
+              id="close-dashboard-btn"
+              class="p-2 rounded-xl bg-[#2D2827] hover:bg-[#3B3534] text-stone-300"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Body -->
+        <div
+          id="dashboard-content"
+          class="p-5 overflow-y-auto space-y-5 flex-1"
+        >
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT-CLICK CONTEXT MENU FOR SESSIONS -->
+    <div
+      id="session-context-menu"
+      class="hidden fixed z-50 w-36 bg-[#262221] border border-white/15 rounded-xl shadow-2xl py-1.5 text-xs"
+    >
+      <button
+        id="ctx-edit-session"
+        class="w-full px-3.5 py-2 text-left text-stone-200 hover:bg-white/10 flex items-center gap-2"
+      >
+        <i data-lucide="pencil" class="w-3.5 h-3.5 text-amber-400"></i> Edit
+        Session
+      </button>
+      <button
+        id="ctx-delete-session"
+        class="w-full px-3.5 py-2 text-left text-red-400 hover:bg-red-500/15 flex items-center gap-2"
+      >
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete Session
+      </button>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div
+      id="toast-box"
+      class="fixed bottom-16 lg:bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2"
+    >
+      <div
+        class="bg-[#1B1817] border border-white/15 text-stone-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2"
+      >
+        <span class="w-2 h-2 rounded-full bg-[#E84A43]"></span>
+        <span id="toast-message">Saved</span>
+      </div>
+    </div>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        updateProfile,
+        GoogleAuthProvider,
+        signInWithPopup,
+        sendPasswordResetEmail,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+      import {
+        initializeFirestore,
+        persistentLocalCache,
+        persistentMultipleTabManager,
+        doc,
+        setDoc,
+        onSnapshot,
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyC36Muq5pOUsmI1l8du0MuWisjA1nLZ82s",
+        authDomain: "taskflow-281ab.firebaseapp.com",
+        projectId: "taskflow-281ab",
+        storageBucket: "taskflow-281ab.firebasestorage.app",
+        messagingSenderId: "127397895633",
+        appId: "1:127397895633:web:cb0ec8a54a5e1763de54f0",
+        measurementId: "G-GW2LYMKDNQ",
+      };
+
+      let fbAuth = null,
+        fbDb = null,
+        currentUid = null,
+        unsubCloudDoc = null;
+      try {
+        if (window.location.protocol !== "file:") {
+          const fbApp = initializeApp(firebaseConfig);
+          fbAuth = getAuth(fbApp);
+          fbDb = initializeFirestore(fbApp, {
+            localCache: persistentLocalCache({
+              tabManager: persistentMultipleTabManager(),
+            }),
+          });
+        }
+      } catch (e) {
+        console.warn("Firebase fallback:", e);
+      }
+
+      // =========================================================================
+      // 1. CONSTANTS, THEME PALETTE & DATE UTILITIES
+      // =========================================================================
+      const ACTION_COLORS = {
+        crimson: { label: "Crimson Red", hex: "#E84A43", text: "#FFFFFF" },
+        amber: { label: "Warm Amber", hex: "#E5A00D", text: "#1C1917" },
+        copper: { label: "Copper Flame", hex: "#EA580C", text: "#FFFFFF" },
+        plum: { label: "Royal Plum", hex: "#A855F7", text: "#FFFFFF" },
+      };
+      const COLOR_KEYS = Object.keys(ACTION_COLORS);
+
+      const FOCUS_COLOR = "#E84A43"; // Always Red
+      const BREAK_COLOR = "#10B981"; // Always Green
+
+      const STORAGE_KEY = "focusflow_v2_data";
+
+      function toDateKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(dateKey) {
+        const [y, m, d] = dateKey.split("-").map(Number);
+        return new Date(y, m - 1, d, 0, 0, 0, 0);
+      }
+
+      function addDays(dateKey, delta) {
+        const dt = parseDateKey(dateKey);
+        dt.setDate(dt.getDate() + delta);
+        return toDateKey(dt);
+      }
+
+      function formatFullDateTitle(dateKey) {
+        const dt = parseDateKey(dateKey);
+        return dt.toLocaleDateString("en-US", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+      }
+
+      function fmt12(min) {
+        const normalized = ((min % 1440) + 1440) % 1440;
+        const h24 = Math.floor(normalized / 60);
+        const m = normalized % 60;
+        const period = h24 >= 12 ? "PM" : "AM";
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return `${h12}:${String(m).padStart(2, "0")} ${period}`;
+      }
+
+      function formatDuration(mins) {
+        const m = Math.max(0, Math.round(mins));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h === 0) return `${rem}m`;
+        return `${h}h ${String(rem).padStart(2, "0")}m`;
+      }
+
+      // =========================================================================
+      // 2. APPLICATION STATE (Rule Zero: Starts Completely Empty)
+      // =========================================================================
+      const todayKey = toDateKey(new Date());
+
+      let state = {
+        selectedDateKey: todayKey,
+        calendarMonthDate: parseDateKey(todayKey),
+        pxPerMin: 1.2,
+        rightTab: "remaining", // 'remaining' | 'all'
+        completionThreshold: 70,
+        dashboardRangeDays: 7,
+        actions: [], // { id, name, color, startsOn, slots, phases, activeIntervals: [{startMs, endMs|null}], createdAt }
+        sessions: [], // { id, actionId, actionName, color, startAt, endAt, dateKey, source }
+        timer: {
+          actionId: "",
+          phases: [], // Temporary session-only phases [{kind, minutes}]
+          phaseIndex: 0,
+          status: "idle", // 'idle' | 'running' | 'paused'
+          phaseDurationMs: 25 * 60 * 1000,
+          phaseEndsAt: null,
+          remainingMs: 25 * 60 * 1000,
+          startedAt: null,
+          pausedMs: 0,
+          pausedAt: null,
+        },
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.actions)) state.actions = parsed.actions;
+          if (Array.isArray(parsed.sessions)) state.sessions = parsed.sessions;
+          if (typeof parsed.completionThreshold === "number")
+            state.completionThreshold = parsed.completionThreshold;
+          if (typeof parsed.pxPerMin === "number")
+            state.pxPerMin = Math.min(10, Math.max(0.4, parsed.pxPerMin));
+        } catch (e) {
+          console.error("Failed to load state:", e);
+        }
+      }
+
+      function saveState() {
+        const payload = {
+          actions: state.actions,
+          sessions: state.sessions,
+          completionThreshold: state.completionThreshold,
+          pxPerMin: state.pxPerMin,
+          updatedAt: Date.now(),
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+          console.error("Failed to save state:", e);
+        }
+        if (fbDb && currentUid) {
+          setDoc(doc(fbDb, "users", currentUid, "meta", "workspace"), payload, {
+            merge: true,
+          }).catch((err) => console.error("Firestore sync error:", err));
+        }
+      }
+
+      // =========================================================================
+      // 3. SCHEDULE & PAUSE-INTERVAL ENGINE (Pure Logic)
+      // =========================================================================
+      function isActionPausedNow(action) {
+        if (!action.activeIntervals || action.activeIntervals.length === 0)
+          return false;
+        const last = action.activeIntervals[action.activeIntervals.length - 1];
+        return last.endMs !== null;
+      }
+
+      function isTimestampInActiveIntervals(action, ms) {
+        if (!action.activeIntervals || action.activeIntervals.length === 0)
+          return true;
+        return action.activeIntervals.some(
+          (iv) => ms >= iv.startMs && (iv.endMs === null || ms < iv.endMs),
+        );
+      }
+
+      function matchesRepeat(repeat, dateKey) {
+        if (!repeat || !repeat.type) return false;
+        if (repeat.type === "daily") return true;
+        if (repeat.type === "weekdays") {
+          const dow = parseDateKey(dateKey).getDay();
+          return Array.isArray(repeat.days) && repeat.days.includes(dow);
+        }
+        if (repeat.type === "once") {
+          return repeat.date === dateKey;
+        }
+        return false;
+      }
+
+      function occurrencesFor(dateKey) {
+        const results = [];
+        const dayStartMs = parseDateKey(dateKey).getTime();
+        const prevDateKey = addDays(dateKey, -1);
+        const prevDayStartMs = parseDateKey(prevDateKey).getTime();
+
+        for (const action of state.actions) {
+          for (const slot of action.slots) {
+            const crossesMidnight = slot.endMin <= slot.startMin;
+
+            // 1. Occurrences starting on dateKey
+            if (
+              dateKey >= action.startsOn &&
+              matchesRepeat(slot.repeat, dateKey)
+            ) {
+              const occStartMs = dayStartMs + slot.startMin * 60000;
+              if (isTimestampInActiveIntervals(action, occStartMs)) {
+                results.push({
+                  actionId: action.id,
+                  actionName: action.name,
+                  color: action.color,
+                  slotId: slot.id,
+                  startMin: slot.startMin,
+                  endMin: crossesMidnight ? 1440 : slot.endMin,
+                  fullDurationMin: crossesMidnight
+                    ? 1440 - slot.startMin + slot.endMin
+                    : slot.endMin - slot.startMin,
+                  isContinuation: false,
+                  crossesMidnight,
+                });
+              }
+            }
+
+            // 2. Continuation part from yesterday if slot crossed midnight
+            if (
+              crossesMidnight &&
+              slot.endMin > 0 &&
+              prevDateKey >= action.startsOn &&
+              matchesRepeat(slot.repeat, prevDateKey)
+            ) {
+              const prevOccStartMs = prevDayStartMs + slot.startMin * 60000;
+              if (isTimestampInActiveIntervals(action, prevOccStartMs)) {
+                results.push({
+                  actionId: action.id,
+                  actionName: action.name,
+                  color: action.color,
+                  slotId: slot.id,
+                  startMin: 0,
+                  endMin: slot.endMin,
+                  fullDurationMin: 1440 - slot.startMin + slot.endMin,
+                  isContinuation: true,
+                  crossesMidnight: true,
+                });
+              }
+            }
+          }
+        }
+
+        return results;
+      }
+
+      function layoutOverlaps(items) {
+        if (items.length === 0) return [];
+        const sorted = [...items].sort((a, b) => {
+          if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+          return b.endMin - b.startMin - (a.endMin - a.startMin);
+        });
+
+        const clusters = [];
+        let currentCluster = [];
+        let clusterEnd = -1;
+
+        for (const item of sorted) {
+          if (currentCluster.length === 0 || item.startMin < clusterEnd) {
+            currentCluster.push(item);
+            clusterEnd = Math.max(clusterEnd, item.endMin);
+          } else {
+            clusters.push(currentCluster);
+            currentCluster = [item];
+            clusterEnd = item.endMin;
+          }
+        }
+        if (currentCluster.length > 0) clusters.push(currentCluster);
+
+        const positioned = [];
+        for (const cluster of clusters) {
+          const colEnds = [];
+          const assigned = cluster.map((item) => {
+            let colIdx = colEnds.findIndex((end) => end <= item.startMin);
+            if (colIdx === -1) {
+              colIdx = colEnds.length;
+              colEnds.push(item.endMin);
+            } else {
+              colEnds[colIdx] = item.endMin;
+            }
+            return { ...item, colIdx };
+          });
+          const totalCols = colEnds.length;
+          for (const a of assigned) {
+            positioned.push({ ...a, totalCols });
+          }
+        }
+        return positioned;
+      }
+
+      // =========================================================================
+      // 4. TYPED 12-HOUR TIME PICKER WIDGET (Direct Typing + 'A'/'P' Key Support)
+      // =========================================================================
+      function createTypedTimePicker(container, initialMinutes, onChange) {
+        let h24 = Math.floor((((initialMinutes % 1440) + 1440) % 1440) / 60);
+        let min = ((initialMinutes % 60) + 60) % 60;
+        let period = h24 >= 12 ? "PM" : "AM";
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+
+        container.innerHTML = `
+        <div class="inline-flex items-center bg-[#1A1716] border border-white/10 rounded-lg px-2 py-1 gap-1 focus-within:border-[#E84A43]">
+          <input type="text" inputmode="numeric" maxlength="2" value="${String(h12).padStart(2, "0")}"
+            class="tp-hour w-6 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none" aria-label="Hour" />
+          <span class="text-stone-500 font-mono-num text-xs">:</span>
+          <input type="text" inputmode="numeric" maxlength="2" value="${String(min).padStart(2, "0")}"
+            class="tp-min w-6 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none" aria-label="Minute" />
+          <button type="button" class="tp-ampm ml-1 px-1.5 py-0.5 rounded text-[11px] font-mono-num font-bold bg-[#322C2B] text-[#E84A43] hover:bg-[#3F3837] focus:outline-none focus:ring-1 focus:ring-[#E84A43]">
+            ${period}
+          </button>
+        </div>
+      `;
+
+        const hourEl = container.querySelector(".tp-hour");
+        const minEl = container.querySelector(".tp-min");
+        const ampmEl = container.querySelector(".tp-ampm");
+
+        function computeTotalMinutes() {
+          let h = parseInt(hourEl.value, 10);
+          if (isNaN(h) || h < 1) h = 12;
+          if (h > 12) h = 12;
+          let m = parseInt(minEl.value, 10);
+          if (isNaN(m) || m < 0) m = 0;
+          if (m > 59) m = 59;
+          const isPM = ampmEl.textContent.trim() === "PM";
+          let hours24 = h % 12;
+          if (isPM) hours24 += 12;
+          return hours24 * 60 + m;
+        }
+
+        function emitChange() {
+          if (typeof onChange === "function") onChange(computeTotalMinutes());
+        }
+
+        function handleKeyShortcut(e) {
+          const key = e.key.toLowerCase();
+          if (key === "a") {
+            e.preventDefault();
+            ampmEl.textContent = "AM";
+            emitChange();
+          } else if (key === "p") {
+            e.preventDefault();
+            ampmEl.textContent = "PM";
+            emitChange();
+          }
+        }
+
+        hourEl.addEventListener("keydown", handleKeyShortcut);
+        minEl.addEventListener("keydown", handleKeyShortcut);
+        ampmEl.addEventListener("keydown", handleKeyShortcut);
+
+        hourEl.addEventListener("input", () => {
+          hourEl.value = hourEl.value.replace(/\D/g, "").slice(0, 2);
+          const val = parseInt(hourEl.value, 10);
+          if (val > 12) hourEl.value = "12";
+          if (hourEl.value.length === 2 && val >= 1 && val <= 12) {
+            minEl.focus();
+            minEl.select();
+          }
+          emitChange();
+        });
+
+        hourEl.addEventListener("blur", () => {
+          let val = parseInt(hourEl.value, 10);
+          if (isNaN(val) || val < 1 || val > 12) val = 12;
+          hourEl.value = String(val).padStart(2, "0");
+          emitChange();
+        });
+
+        minEl.addEventListener("input", () => {
+          minEl.value = minEl.value.replace(/\D/g, "").slice(0, 2);
+          const val = parseInt(minEl.value, 10);
+          if (val > 59) minEl.value = "59";
+          emitChange();
+        });
+
+        minEl.addEventListener("blur", () => {
+          let val = parseInt(minEl.value, 10);
+          if (isNaN(val) || val < 0 || val > 59) val = 0;
+          minEl.value = String(val).padStart(2, "0");
+          emitChange();
+        });
+
+        ampmEl.addEventListener("click", () => {
+          ampmEl.textContent = ampmEl.textContent.trim() === "AM" ? "PM" : "AM";
+          emitChange();
+        });
+
+        return {
+          getMinutes: computeTotalMinutes,
+          setMinutes(newTotalMins) {
+            const norm = ((newTotalMins % 1440) + 1440) % 1440;
+            const nh24 = Math.floor(norm / 60);
+            const nmin = norm % 60;
+            const nper = nh24 >= 12 ? "PM" : "AM";
+            let nh12 = nh24 % 12;
+            if (nh12 === 0) nh12 = 12;
+            hourEl.value = String(nh12).padStart(2, "0");
+            minEl.value = String(nmin).padStart(2, "0");
+            ampmEl.textContent = nper;
+          },
+        };
+      }
+
+      // =========================================================================
+      // 5. TIMELINE RENDERING, EXACT RED LINE & AUTO-SCROLL DRAG
+      // =========================================================================
+      function renderTimelineGrid() {
+        const grid = document.getElementById("timeline-grid");
+        const linesLayer = document.getElementById("timeline-lines-layer");
+        const totalHeight = 1440 * state.pxPerMin;
+        grid.style.height = `${totalHeight}px`;
+        document.getElementById("zoom-level-label").textContent =
+          `${state.pxPerMin.toFixed(1)}x`;
+
+        const steps = [1, 5, 10, 15, 30, 60, 120];
+        const stepMin = steps.find((s) => s * state.pxPerMin >= 28) || 60;
+
+        let html = "";
+        for (let m = 0; m <= 1440; m += stepMin) {
+          const top = m * state.pxPerMin;
+          const isHour = m % 60 === 0;
+          html += `
+          <div style="top: ${top}px;" class="absolute left-0 right-0 flex items-center">
+            <span class="w-14 pr-2 text-right font-mono-num text-[10px] -translate-y-1/2 ${isHour ? "text-stone-400 font-medium" : "text-stone-600"}">
+              ${fmt12(m)}
+            </span>
+            <div class="flex-1 border-t ${isHour ? "border-white/[0.08]" : "border-white/[0.03]"}"></div>
+          </div>
+        `;
+        }
+        linesLayer.innerHTML = html;
+        updateExactCurrentTimeLine();
+      }
+
+      function updateExactCurrentTimeLine() {
+        const line = document.getElementById("current-time-line");
+        const badge = document.getElementById("current-time-badge");
+        const now = new Date();
+        const currentKey = toDateKey(now);
+
+        if (state.selectedDateKey !== currentKey) {
+          line.classList.add("hidden");
+          return;
+        }
+
+        // Exact fractional minute calculation (no rounding offset)
+        const exactMinutes =
+          now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+        const topPx = exactMinutes * state.pxPerMin;
+        line.style.top = `${topPx}px`;
+        badge.textContent = fmt12(now.getHours() * 60 + now.getMinutes());
+        line.classList.remove("hidden");
+      }
+
+      function renderPlannedBlocks() {
+        const layer = document.getElementById("planned-blocks-layer");
+        const occs = occurrencesFor(state.selectedDateKey);
+        const positioned = layoutOverlaps(occs);
+
+        if (positioned.length === 0 && state.actions.length === 0) {
+          layer.innerHTML = `
+          <div class="sticky top-24 mx-2 p-4 rounded-xl border border-dashed border-white/10 text-center text-xs text-stone-500">
+            No Actions yet — click <b>+ New Action</b> on the right.
+          </div>
+        `;
+          return;
+        }
+
+        layer.innerHTML = positioned
+          .map((occ) => {
+            const top = occ.startMin * state.pxPerMin;
+            const height = Math.max(
+              18,
+              (occ.endMin - occ.startMin) * state.pxPerMin,
+            );
+            const widthPct = 100 / occ.totalCols;
+            const leftPct = occ.colIdx * widthPct;
+            const isCompact = height < 34;
+
+            const roundedClass = occ.crossesMidnight
+              ? occ.isContinuation
+                ? "rounded-b-xl rounded-t-none border-t-dashed"
+                : "rounded-t-xl rounded-b-none border-b-dashed"
+              : "rounded-xl";
+
+            return `
+          <div data-planned-action="${occ.actionId}" data-start="${occ.startMin}" data-end="${occ.endMin}"
+            style="top: ${top}px; height: ${height}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px);"
+            class="planned-block-card absolute bg-[#3A3534] border border-[#5C5553] text-stone-200 px-2.5 py-1.5 ${roundedClass} shadow-sm flex flex-col justify-between overflow-hidden group select-none">
+            <div class="flex items-start justify-between gap-1 min-w-0">
+              <div class="min-w-0 leading-tight">
+                <div class="text-xs font-semibold truncate text-stone-100">
+                  ${occ.actionName}
+                  ${occ.isContinuation ? '<span class="ml-1 text-[9px] uppercase px-1.5 py-0.2 rounded bg-white/10 text-stone-300">continues</span>' : ""}
+                </div>
+                ${!isCompact ? `<div class="text-[10px] font-mono-num text-stone-400 mt-0.5">${fmt12(occ.startMin)} – ${fmt12(occ.endMin)}</div>` : ""}
+              </div>
+              <div class="flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition shrink-0">
+                <button type="button" data-quick-log="${occ.actionId}" data-qstart="${occ.startMin}" data-qend="${occ.endMin}" title="Log Planned Slot as Session"
+                  class="w-5 h-5 rounded bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold">+</button>
+                <button type="button" data-load-focus="${occ.actionId}" title="Load into Focus Timer"
+                  class="w-5 h-5 rounded bg-[#E84A43] hover:bg-[#d63e37] text-white flex items-center justify-center">
+                  <i data-lucide="play" class="w-2.5 h-2.5 fill-current"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      function renderActualSessions() {
+        const layer = document.getElementById("actual-blocks-layer");
+        const daySessions = state.sessions
+          .filter((s) => s.dateKey === state.selectedDateKey)
+          .map((s) => {
+            const st = new Date(s.startAt);
+            const en = new Date(s.endAt);
+            const startMin = st.getHours() * 60 + st.getMinutes();
+            let endMin = en.getHours() * 60 + en.getMinutes();
+            if (toDateKey(en) !== s.dateKey || endMin <= startMin)
+              endMin = 1440;
+            return { ...s, startMin, endMin: Math.max(startMin + 1, endMin) };
+          });
+
+        const positioned = layoutOverlaps(daySessions);
+
+        layer.innerHTML = positioned
+          .map((s) => {
+            const top = s.startMin * state.pxPerMin;
+            const durMin = s.endMin - s.startMin;
+            const height = Math.max(20, durMin * state.pxPerMin);
+            const widthPct = 100 / s.totalCols;
+            const leftPct = s.colIdx * widthPct;
+            const colObj = ACTION_COLORS[s.color] || ACTION_COLORS.crimson;
+            const isCompact = height < 34;
+
+            return `
+          <div data-session-id="${s.id}"
+            style="top: ${top}px; height: ${height}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); background-color: ${colObj.hex}; color: ${colObj.text};"
+            class="actual-session-card absolute rounded-xl px-2.5 py-1.5 shadow-md border border-white/15 flex flex-col justify-between overflow-hidden group cursor-grab active:cursor-grabbing">
+            
+            <!-- Top Resize Handle -->
+            <div data-resize="top" class="absolute top-0 inset-x-0 h-1.5 cursor-ns-resize"></div>
+
+            <div class="flex items-start justify-between gap-1 min-w-0">
+              <div class="min-w-0 leading-tight">
+                <div class="text-xs font-bold truncate">${s.actionName}</div>
+                ${!isCompact ? `<div class="text-[10px] font-mono-num opacity-85 mt-0.5">${fmt12(s.startMin)} – ${fmt12(s.endMin)} (${durMin}m)</div>` : ""}
+              </div>
+
+              <!-- Corner Pencil Icon for Editing (No accidental click-to-edit) -->
+              <button type="button" data-edit-session-btn="${s.id}" title="Edit Session"
+                class="w-5 h-5 rounded-md bg-black/20 hover:bg-black/35 flex items-center justify-center shrink-0 opacity-85 hover:opacity-100 transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+              </button>
+            </div>
+
+            <!-- Bottom Resize Handle -->
+            <div data-resize="bottom" class="absolute bottom-0 inset-x-0 h-1.5 cursor-ns-resize"></div>
+          </div>
+        `;
+          })
+          .join("");
+      }
+
+      // Drag, Resize & Auto-Scroll Engine for Actual Sessions + Planned Drag-to-Actual
+      function setupTimelineInteractions() {
+        const scrollContainer = document.getElementById(
+          "timeline-scroll-container",
+        );
+        const actualLayer = document.getElementById("actual-blocks-layer");
+        const plannedLayer = document.getElementById("planned-blocks-layer");
+
+        // Smooth Zoom via Ctrl/Cmd + Wheel (reduced sensitivity)
+        scrollContainer.addEventListener(
+          "wheel",
+          (e) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            const rect = scrollContainer.getBoundingClientRect();
+            const cursorY = e.clientY - rect.top + scrollContainer.scrollTop;
+            const minuteAtCursor = cursorY / state.pxPerMin;
+
+            // Balanced zoom factor (smooth, neither too slow nor jumpy)
+            const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
+            const factor = Math.exp(-clampedDelta * 0.0038);
+            const nextPx = Math.min(10, Math.max(0.4, state.pxPerMin * factor));
+            state.pxPerMin = Number(nextPx.toFixed(2));
+
+            renderTimelineGrid();
+            renderPlannedBlocks();
+            renderActualSessions();
+            lucide.createIcons();
+
+            scrollContainer.scrollTop =
+              minuteAtCursor * state.pxPerMin - (e.clientY - rect.top);
+            saveState();
+          },
+          { passive: false },
+        );
+
+        // Actual Session Drag (Move / Resize) WITH Edge Auto-Scroll
+        actualLayer.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          if (e.target.closest("[data-edit-session-btn]")) return;
+
+          const card = e.target.closest(".actual-session-card");
+          if (!card) return;
+
+          const sessionId = card.dataset.sessionId;
+          const session = state.sessions.find((s) => s.id === sessionId);
+          if (!session) return;
+
+          const resizeDir = e.target.dataset.resize || null; // 'top' | 'bottom' | null
+          const st = new Date(session.startAt);
+          const en = new Date(session.endAt);
+          const origStartMin = st.getHours() * 60 + st.getMinutes();
+          let origEndMin = en.getHours() * 60 + en.getMinutes();
+          if (toDateKey(en) !== session.dateKey || origEndMin <= origStartMin)
+            origEndMin = 1440;
+          const origDur = origEndMin - origStartMin;
+
+          const startClientY = e.clientY;
+          const startScrollTop = scrollContainer.scrollTop;
+          let currentClientY = e.clientY;
+          let autoScrollRaf = null;
+          let hasMoved = false;
+
+          card.setPointerCapture(e.pointerId);
+
+          function applyDragPosition() {
+            const totalDeltaY =
+              currentClientY -
+              startClientY +
+              (scrollContainer.scrollTop - startScrollTop);
+            const deltaMin = Math.round(totalDeltaY / state.pxPerMin);
+
+            let newStart = origStartMin;
+            let newEnd = origEndMin;
+
+            if (resizeDir === "top") {
+              newStart = Math.max(
+                0,
+                Math.min(origEndMin - 1, origStartMin + deltaMin),
+              );
+            } else if (resizeDir === "bottom") {
+              newEnd = Math.min(
+                1440,
+                Math.max(origStartMin + 1, origEndMin + deltaMin),
+              );
+            } else {
+              newStart = Math.max(
+                0,
+                Math.min(1440 - origDur, origStartMin + deltaMin),
+              );
+              newEnd = newStart + origDur;
+            }
+
+            card.style.top = `${newStart * state.pxPerMin}px`;
+            card.style.height = `${Math.max(20, (newEnd - newStart) * state.pxPerMin)}px`;
+            card.dataset.tempStart = newStart;
+            card.dataset.tempEnd = newEnd;
+          }
+
+          function autoScrollLoop() {
+            const rect = scrollContainer.getBoundingClientRect();
+            const edgeThreshold = 55;
+            let scrollDelta = 0;
+
+            if (currentClientY < rect.top + edgeThreshold) {
+              const intensity =
+                1 - Math.max(0, currentClientY - rect.top) / edgeThreshold;
+              scrollDelta = -Math.ceil(intensity * 14);
+            } else if (currentClientY > rect.bottom - edgeThreshold) {
+              const intensity =
+                1 - Math.max(0, rect.bottom - currentClientY) / edgeThreshold;
+              scrollDelta = Math.ceil(intensity * 14);
+            }
+
+            if (scrollDelta !== 0) {
+              scrollContainer.scrollTop += scrollDelta;
+              applyDragPosition();
+            }
+            autoScrollRaf = requestAnimationFrame(autoScrollLoop);
+          }
+
+          autoScrollRaf = requestAnimationFrame(autoScrollLoop);
+
+          function onPointerMove(ev) {
+            currentClientY = ev.clientY;
+            if (Math.abs(currentClientY - startClientY) > 3) hasMoved = true;
+            applyDragPosition();
+          }
+
+          function onPointerUp() {
+            cancelAnimationFrame(autoScrollRaf);
+            card.removeEventListener("pointermove", onPointerMove);
+            card.removeEventListener("pointerup", onPointerUp);
+
+            if (hasMoved && card.dataset.tempStart !== undefined) {
+              const finalStart = parseInt(card.dataset.tempStart, 10);
+              const finalEnd = parseInt(card.dataset.tempEnd, 10);
+              const dayBase = parseDateKey(session.dateKey).getTime();
+              session.startAt = dayBase + finalStart * 60000;
+              session.endAt = dayBase + finalEnd * 60000;
+              saveState();
+              renderAll();
+              showToast(`Updated: ${fmt12(finalStart)} – ${fmt12(finalEnd)}`);
+            }
+          }
+
+          card.addEventListener("pointermove", onPointerMove);
+          card.addEventListener("pointerup", onPointerUp);
+        });
+
+        // Planned Block Drag-to-Actual (Creates Session at Planned Time)
+        plannedLayer.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 || e.target.closest("button")) return;
+          const card = e.target.closest(".planned-block-card");
+          if (!card) return;
+
+          const actionId = card.dataset.plannedAction;
+          const startMin = parseInt(card.dataset.start, 10);
+          const endMin = parseInt(card.dataset.end, 10);
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let ghost = null;
+
+          function onMove(ev) {
+            const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+            if (dist > 6 && !ghost) {
+              ghost = document.createElement("div");
+              ghost.className =
+                "fixed z-50 pointer-events-none px-3 py-1.5 rounded-xl bg-[#E84A43] text-white text-xs font-semibold shadow-2xl";
+              ghost.textContent = `Drop on Actual to log (${fmt12(startMin)} – ${fmt12(endMin)})`;
+              document.body.appendChild(ghost);
+            }
+            if (ghost) {
+              ghost.style.left = `${ev.clientX + 12}px`;
+              ghost.style.top = `${ev.clientY + 12}px`;
+            }
+          }
+
+          function onUp(ev) {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            if (ghost) {
+              ghost.remove();
+              const actualRect = actualLayer.getBoundingClientRect();
+              if (
+                ev.clientX >= actualRect.left &&
+                ev.clientX <= actualRect.right
+              ) {
+                logPlannedAsActual(actionId, startMin, endMin, "planned-drag");
+              }
+            }
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      }
+
+      function logPlannedAsActual(actionId, startMin, endMin, source) {
+        const action = state.actions.find((a) => a.id === actionId);
+        if (!action) return;
+        const dayBase = parseDateKey(state.selectedDateKey).getTime();
+        state.sessions.push({
+          id:
+            "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          actionId: action.id,
+          actionName: action.name,
+          color: action.color,
+          startAt: dayBase + startMin * 60000,
+          endAt: dayBase + endMin * 60000,
+          dateKey: state.selectedDateKey,
+          source,
+        });
+        saveState();
+        renderAll();
+        showToast(
+          `Logged "${action.name}" (${fmt12(startMin)} – ${fmt12(endMin)})`,
+        );
+      }
+
+      // =========================================================================
+      // 6. FULL-CIRCLE FOCUS TIMER (Red Focus / Green Break, Non-Auto-Start Load)
+      // =========================================================================
+      function buildDialTicks() {
+        const ticksGroup = document.getElementById("dial-ticks");
+        let svg = "";
+        for (let i = 0; i < 60; i++) {
+          const angle = i * 6;
+          const isMajor = i % 5 === 0;
+          const r1 = isMajor ? 92 : 96;
+          const r2 = 106;
+          const rad = (angle - 90) * (Math.PI / 180);
+          const x1 = 130 + r1 * Math.cos(rad);
+          const y1 = 130 + r1 * Math.sin(rad);
+          const x2 = 130 + r2 * Math.cos(rad);
+          const y2 = 130 + r2 * Math.sin(rad);
+          svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMajor ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.25)"}" stroke-width="${isMajor ? "2" : "1.2"}" stroke-linecap="round" />`;
+        }
+        ticksGroup.innerHTML = svg;
+      }
+
+      function updateDialVisuals() {
+        const totalMs = Math.max(1000, state.timer.phaseDurationMs);
+        const remMs = Math.max(0, Math.min(totalMs, state.timer.remainingMs));
+
+        // Full circle (360 deg) represents 100% of current phase duration, shrinking clockwise to 0
+        const fractionRemaining = remMs / totalMs;
+        const elapsedAngle = (1 - fractionRemaining) * 360;
+
+        const currentPhase = state.timer.phases[state.timer.phaseIndex] || {
+          kind: "focus",
+          minutes: 25,
+        };
+        const dialColor =
+          currentPhase.kind === "break" ? BREAK_COLOR : FOCUS_COLOR;
+
+        const needleGroup = document.getElementById("dial-needle-group");
+        needleGroup.setAttribute(
+          "transform",
+          `rotate(${elapsedAngle} 130 130)`,
+        );
+        needleGroup.style.color = dialColor;
+
+        const sector = document.getElementById("dial-sector");
+        sector.setAttribute("fill", dialColor);
+        document.getElementById("dial-mode-label").textContent =
+          currentPhase.kind.toUpperCase();
+
+        const r = 78;
+        if (fractionRemaining <= 0.001) {
+          sector.setAttribute("d", "");
+        } else if (fractionRemaining >= 0.999) {
+          sector.setAttribute(
+            "d",
+            `M 130 130 m -${r}, 0 a ${r},${r} 0 1,0 ${r * 2},0 a ${r},${r} 0 1,0 -${r * 2},0`,
+          );
+        } else {
+          // Draw remaining sector clockwise from elapsedAngle back to 360 (12 o'clock)
+          const startRad = (elapsedAngle - 90) * (Math.PI / 180);
+          const sx = 130 + r * Math.cos(startRad);
+          const sy = 130 + r * Math.sin(startRad);
+          const remainingDeg = fractionRemaining * 360;
+          const largeArc = remainingDeg > 180 ? 1 : 0;
+          sector.setAttribute(
+            "d",
+            `M 130 130 L ${sx} ${sy} A ${r} ${r} 0 ${largeArc} 1 130 ${130 - r} Z`,
+          );
+        }
+
+        const totalSec = Math.ceil(remMs / 1000);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        const timeStr = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        document.getElementById("digital-timer").textContent = timeStr;
+
+        // Update Browser Tab Title with Live Phase Details
+        const action = state.actions.find((a) => a.id === state.timer.actionId);
+        if (
+          state.timer.status === "running" ||
+          state.timer.status === "paused"
+        ) {
+          const modeText = currentPhase.kind === "break" ? "Break" : "Focus";
+          const actName = action ? ` — ${action.name}` : "";
+          document.title = `${timeStr} · ${modeText}${actName} | FocusFlow`;
+        } else {
+          document.title = "FocusFlow — Action & Timeline Studio";
+        }
+
+        updateTimerClockRange();
+      }
+
+      function updateTimerClockRange() {
+        const now = new Date();
+        let remainingTotalMs = state.timer.remainingMs;
+        for (
+          let i = state.timer.phaseIndex + 1;
+          i < state.timer.phases.length;
+          i++
+        ) {
+          remainingTotalMs += state.timer.phases[i].minutes * 60000;
+        }
+        const startDate = state.timer.startedAt
+          ? new Date(state.timer.startedAt)
+          : now;
+        const endDate = new Date(now.getTime() + remainingTotalMs);
+
+        document.getElementById("timer-start-time").textContent = fmt12(
+          startDate.getHours() * 60 + startDate.getMinutes(),
+        );
+        document.getElementById("timer-end-time").textContent = fmt12(
+          endDate.getHours() * 60 + endDate.getMinutes(),
+        );
+      }
+
+      // Load Action into Focus Session WITHOUT auto-starting
+      function loadActionIntoFocus(actionId) {
+        if (state.timer.status !== "idle") {
+          showToast("Finish or cancel the active timer first.");
+          return;
+        }
+        const action = state.actions.find((a) => a.id === actionId);
+        if (!action) {
+          state.timer.actionId = "";
+          state.timer.phases = [];
+          renderFocusPanel();
+          return;
+        }
+
+        state.timer.actionId = action.id;
+        // Default to 25m Focus + 5m Break if Action has no custom phases
+        if (action.phases && action.phases.length > 0) {
+          state.timer.phases = action.phases.map((p) => ({
+            kind: p.kind,
+            minutes: p.minutes,
+          }));
+        } else {
+          state.timer.phases = [
+            { kind: "focus", minutes: 25 },
+            { kind: "break", minutes: 5 },
+          ];
+        }
+
+        state.timer.phaseIndex = 0;
+        state.timer.phaseDurationMs = state.timer.phases[0].minutes * 60000;
+        state.timer.remainingMs = state.timer.phaseDurationMs;
+
+        document.getElementById("focus-action-select").value = action.id;
+        renderFocusPanel();
+        showToast(`Loaded "${action.name}" — ready to start`);
+      }
+
+      function renderFocusPanel() {
+        const select = document.getElementById("focus-action-select");
+        const activeActions = state.actions.filter(
+          (a) => !isActionPausedNow(a),
+        );
+        select.innerHTML =
+          `<option value="">Select an Action to focus...</option>` +
+          activeActions
+            .map(
+              (a) =>
+                `<option value="${a.id}" ${a.id === state.timer.actionId ? "selected" : ""}>${a.name}</option>`,
+            )
+            .join("");
+
+        const selectedAction = state.actions.find(
+          (a) => a.id === state.timer.actionId,
+        );
+        const dot = document.getElementById("focus-action-dot");
+        dot.style.backgroundColor = selectedAction
+          ? ACTION_COLORS[selectedAction.color].hex
+          : "#78716C";
+
+        const chipsEl = document.getElementById("focus-phase-chips");
+        const editorEl = document.getElementById("session-phase-editor");
+        const toggleBtn = document.getElementById("timer-toggle-btn");
+        const skipBtn = document.getElementById("timer-skip-btn");
+        const finishBtn = document.getElementById("timer-finish-btn");
+        const cancelBtn = document.getElementById("timer-cancel-btn");
+
+        if (!selectedAction) {
+          chipsEl.innerHTML = `<span class="text-[11px] text-stone-500">Select or click ▶ on an Action to load phases</span>`;
+          editorEl.classList.add("hidden");
+          toggleBtn.disabled = true;
+          skipBtn.classList.add("hidden");
+          finishBtn.classList.add("hidden");
+          cancelBtn.classList.add("hidden");
+          state.timer.phaseDurationMs = 25 * 60000;
+          state.timer.remainingMs = 25 * 60000;
+          updateDialVisuals();
+          return;
+        }
+
+        toggleBtn.disabled = false;
+
+        // Render Phase Sequence Chips (Clean Dark & White styling; only the clock dial uses Red/Green)
+        chipsEl.innerHTML = state.timer.phases
+          .map((p, idx) => {
+            const isCurrent = idx === state.timer.phaseIndex;
+            const baseColor = isCurrent
+              ? "bg-[#3E3837] text-white ring-1 ring-white/40 font-semibold"
+              : "bg-white/5 text-stone-400";
+            return `<span class="text-[10px] font-mono-num px-2 py-0.5 rounded-full ${baseColor}">${p.kind === "break" ? "Break" : "Focus"} ${p.minutes}m</span>`;
+          })
+          .join("");
+
+        // Session-only Temporary Phase Editor (Clean Dark & White buttons)
+        editorEl.classList.remove("hidden");
+        const tempList = document.getElementById("temp-phase-list");
+        tempList.innerHTML = state.timer.phases
+          .map(
+            (p, idx) => `
+        <div class="flex items-center gap-1.5 bg-[#231F1E] px-2 py-1 rounded-lg border border-white/5">
+          <button type="button" data-temp-toggle="${idx}" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#181514] border border-white/15 text-stone-100 hover:bg-white/10">
+            ${p.kind === "break" ? "Break" : "Focus"}
+          </button>
+          <input type="number" min="1" max="300" value="${p.minutes}" data-temp-min="${idx}"
+            class="w-12 bg-[#191615] text-xs font-mono-num text-stone-100 text-center py-0.5 rounded border border-white/10 focus:outline-none focus:border-[#E84A43]" />
+          <span class="text-[10px] text-stone-500">m</span>
+          ${
+            state.timer.phases.length > 1
+              ? `
+            <button type="button" data-temp-del="${idx}" class="ml-auto text-stone-500 hover:text-red-400">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          `
+              : ""
+          }
+        </div>
+      `,
+          )
+          .join("");
+
+        // Toggle Button States
+        const toggleText = document.getElementById("timer-toggle-text");
+        const toggleIcon = document.getElementById("timer-toggle-icon");
+
+        if (state.timer.status === "idle") {
+          toggleBtn.className =
+            "flex-1 bg-[#E84A43] hover:bg-[#d63e37] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-[#E84A43]/20";
+          toggleText.textContent = "Start";
+          toggleIcon.setAttribute("data-lucide", "play");
+          skipBtn.classList.add("hidden");
+          finishBtn.classList.add("hidden");
+          cancelBtn.classList.add("hidden");
+        } else if (state.timer.status === "running") {
+          toggleBtn.className =
+            "flex-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5";
+          toggleText.textContent = "Pause";
+          toggleIcon.setAttribute("data-lucide", "pause");
+          skipBtn.classList.remove("hidden");
+          finishBtn.classList.remove("hidden");
+          cancelBtn.classList.remove("hidden");
+        } else {
+          toggleBtn.className =
+            "flex-1 bg-[#E84A43] hover:bg-[#d63e37] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5";
+          toggleText.textContent = "Resume";
+          toggleIcon.setAttribute("data-lucide", "play");
+          skipBtn.classList.remove("hidden");
+          finishBtn.classList.remove("hidden");
+          cancelBtn.classList.remove("hidden");
+        }
+
+        updateDialVisuals();
+      }
+
+      function playPhaseBeep() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
+        } catch (e) {}
+      }
+
+      function startOrToggleTimer() {
+        if (!state.timer.actionId) return;
+
+        if (state.timer.status === "idle") {
+          if (
+            "Notification" in window &&
+            Notification.permission === "default"
+          ) {
+            Notification.requestPermission();
+          }
+          const now = Date.now();
+          const curPhase = state.timer.phases[0] || {
+            kind: "focus",
+            minutes: 25,
+          };
+          state.timer.status = "running";
+          state.timer.phaseIndex = 0;
+          state.timer.startedAt = now;
+          state.timer.pausedMs = 0;
+          state.timer.phaseDurationMs = curPhase.minutes * 60000;
+          state.timer.phaseEndsAt = now + state.timer.phaseDurationMs;
+          state.timer.remainingMs = state.timer.phaseDurationMs;
+          renderFocusPanel();
+          lucide.createIcons();
+        } else if (state.timer.status === "running") {
+          state.timer.status = "paused";
+          state.timer.pausedAt = Date.now();
+          state.timer.remainingMs = Math.max(
+            0,
+            state.timer.phaseEndsAt - Date.now(),
+          );
+          renderFocusPanel();
+          lucide.createIcons();
+        } else if (state.timer.status === "paused") {
+          const now = Date.now();
+          const pauseDelta = now - (state.timer.pausedAt || now);
+          state.timer.pausedMs += pauseDelta;
+          state.timer.phaseEndsAt = now + state.timer.remainingMs;
+          state.timer.pausedAt = null;
+          state.timer.status = "running";
+          renderFocusPanel();
+          lucide.createIcons();
+        }
+      }
+
+      function advanceOrCompleteTimer(skipped = false) {
+        playPhaseBeep();
+        const nextIdx = state.timer.phaseIndex + 1;
+        if (nextIdx < state.timer.phases.length) {
+          const nextPhase = state.timer.phases[nextIdx];
+          state.timer.phaseIndex = nextIdx;
+          state.timer.phaseDurationMs = nextPhase.minutes * 60000;
+          state.timer.phaseEndsAt = Date.now() + state.timer.phaseDurationMs;
+          state.timer.remainingMs = state.timer.phaseDurationMs;
+          state.timer.status = "running";
+          const msg = `${nextPhase.kind === "break" ? "Break" : "Focus"} started (${nextPhase.minutes}m)`;
+          showToast(msg);
+          if (
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            new Notification("FocusFlow", { body: msg });
+          }
+          renderFocusPanel();
+          lucide.createIcons();
+        } else {
+          finishAndSaveTimerSession();
+        }
+      }
+
+      function finishAndSaveTimerSession() {
+        const endAt = Date.now();
+        const startAt = state.timer.startedAt || endAt;
+        const elapsedMs = endAt - startAt;
+        const action = state.actions.find((a) => a.id === state.timer.actionId);
+
+        if (action && elapsedMs >= 60000) {
+          saveSessionWithMidnightSplit(action, startAt, endAt, "timer");
+          showToast(
+            `Saved ${formatDuration(Math.round(elapsedMs / 60000))} session for "${action.name}"`,
+          );
+        } else {
+          showToast("Session under 1 minute was not saved.");
+        }
+
+        resetTimerToLoadedAction();
+      }
+
+      function saveSessionWithMidnightSplit(action, startAt, endAt, source) {
+        const startDate = new Date(startAt);
+        const endDate = new Date(endAt);
+        const startKey = toDateKey(startDate);
+        const endKey = toDateKey(endDate);
+
+        if (startKey === endKey) {
+          state.sessions.push({
+            id: "sess_" + Date.now(),
+            actionId: action.id,
+            actionName: action.name,
+            color: action.color,
+            startAt,
+            endAt,
+            dateKey: startKey,
+            source,
+          });
+        } else {
+          const midnightMs = parseDateKey(endKey).getTime();
+          if (midnightMs - startAt >= 60000) {
+            state.sessions.push({
+              id: "sess_" + Date.now() + "_a",
+              actionId: action.id,
+              actionName: action.name,
+              color: action.color,
+              startAt,
+              endAt: midnightMs,
+              dateKey: startKey,
+              source,
+            });
+          }
+          if (endAt - midnightMs >= 60000) {
+            state.sessions.push({
+              id: "sess_" + Date.now() + "_b",
+              actionId: action.id,
+              actionName: action.name,
+              color: action.color,
+              startAt: midnightMs,
+              endAt,
+              dateKey: endKey,
+              source,
+            });
+          }
+        }
+        saveState();
+        renderAll();
+      }
+
+      function resetTimerToLoadedAction() {
+        state.timer.status = "idle";
+        state.timer.phaseIndex = 0;
+        state.timer.startedAt = null;
+        state.timer.pausedAt = null;
+        state.timer.pausedMs = 0;
+        const firstPhase = state.timer.phases[0] || {
+          kind: "focus",
+          minutes: 25,
+        };
+        state.timer.phaseDurationMs = firstPhase.minutes * 60000;
+        state.timer.remainingMs = state.timer.phaseDurationMs;
+        renderFocusPanel();
+        lucide.createIcons();
+      }
+
+      // Master 250ms Tick Loop (Accurate timestamp diff + exact red line sync)
+      setInterval(() => {
+        updateExactCurrentTimeLine();
+        if (state.timer.status === "running") {
+          const rem = state.timer.phaseEndsAt - Date.now();
+          if (rem <= 0) {
+            advanceOrCompleteTimer(false);
+          } else {
+            state.timer.remainingMs = rem;
+            updateDialVisuals();
+          }
+        }
+      }, 250);
+
+      // =========================================================================
+      // 7. RIGHT COLUMN: REMAINING TODAY (THRESHOLD FILTER) & ALL ACTIONS
+      // =========================================================================
+      function getScheduledMinutesForActionOnDate(action, dateKey) {
+        const occs = occurrencesFor(dateKey).filter(
+          (o) => o.actionId === action.id,
+        );
+        return occs.reduce((sum, o) => sum + (o.endMin - o.startMin), 0);
+      }
+
+      function getLoggedMinutesForActionOnDate(actionId, dateKey) {
+        return state.sessions
+          .filter((s) => s.dateKey === dateKey && s.actionId === actionId)
+          .reduce(
+            (sum, s) =>
+              sum + Math.max(1, Math.round((s.endAt - s.startAt) / 60000)),
+            0,
+          );
+      }
+
+      function summarizeActionSlots(action) {
+        return action.slots
+          .map((s) => {
+            const timeStr = `${fmt12(s.startMin)} – ${fmt12(s.endMin)}`;
+            if (s.repeat.type === "daily") return `Daily · ${timeStr}`;
+            if (s.repeat.type === "once")
+              return `Once (${s.repeat.date}) · ${timeStr}`;
+            const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+            const daysStr = (s.repeat.days || [])
+              .map((d) => dayNames[d])
+              .join(", ");
+            return `${daysStr} · ${timeStr}`;
+          })
+          .join(" | ");
+      }
+
+      function renderActionsPanel() {
+        const container = document.getElementById("actions-list-container");
+        const thresholdBar = document.getElementById("threshold-control-bar");
+
+        document.getElementById("tab-remaining-btn").className =
+          state.rightTab === "remaining"
+            ? "flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
+            : "flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition";
+
+        document.getElementById("tab-all-actions-btn").className =
+          state.rightTab === "all"
+            ? "flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
+            : "flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition";
+
+        if (state.actions.length === 0) {
+          thresholdBar.classList.toggle(
+            "hidden",
+            state.rightTab !== "remaining",
+          );
+          container.innerHTML = `
+          <div class="p-6 rounded-2xl border border-dashed border-white/10 text-center text-xs text-stone-500">
+            Create an Action first using <b>+ New Action</b> above.
+          </div>
+        `;
+          return;
+        }
+
+        if (state.rightTab === "remaining") {
+          thresholdBar.classList.remove("hidden");
+          const scheduledActions = state.actions.filter((a) => {
+            const schedMin = getScheduledMinutesForActionOnDate(
+              a,
+              state.selectedDateKey,
+            );
+            if (schedMin <= 0) return false;
+            const loggedMin = getLoggedMinutesForActionOnDate(
+              a.id,
+              state.selectedDateKey,
+            );
+            const pct = (loggedMin / schedMin) * 100;
+            return pct < state.completionThreshold;
+          });
+
+          if (scheduledActions.length === 0) {
+            container.innerHTML = `
+            <div class="p-5 rounded-2xl bg-[#2B2726] border border-white/5 text-center text-xs text-stone-400">
+              All scheduled Actions for this day have reached ≥ <b>${state.completionThreshold}%</b> completion (or none are scheduled).
+            </div>
+          `;
+            return;
+          }
+
+          container.innerHTML = scheduledActions
+            .map((a) => {
+              const schedMin = getScheduledMinutesForActionOnDate(
+                a,
+                state.selectedDateKey,
+              );
+              const loggedMin = getLoggedMinutesForActionOnDate(
+                a.id,
+                state.selectedDateKey,
+              );
+              const pct = Math.min(
+                100,
+                Math.round((loggedMin / schedMin) * 100),
+              );
+              const col = ACTION_COLORS[a.color] || ACTION_COLORS.crimson;
+
+              return `
+            <div class="bg-[#2D2827] border border-white/10 rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${col.hex};"></span>
+                  <span class="text-xs font-semibold text-stone-100 truncate">${a.name}</span>
+                </div>
+                <button type="button" data-load-focus="${a.id}" title="Load into Focus Timer"
+                  class="px-2.5 py-1 rounded-lg bg-[#E84A43]/20 hover:bg-[#E84A43] text-[#E84A43] hover:text-white text-[11px] font-semibold flex items-center gap-1 transition shrink-0">
+                  <i data-lucide="play" class="w-3 h-3 fill-current"></i> Focus
+                </button>
+              </div>
+              <div class="flex items-center justify-between text-[11px] font-mono-num text-stone-400">
+                <span>Logged: <b class="text-stone-200">${loggedMin}m</b> / ${schedMin}m</span>
+                <span>${pct}% (Target: ${state.completionThreshold}%)</span>
+              </div>
+              <div class="w-full h-1.5 bg-[#1F1C1B] rounded-full overflow-hidden">
+                <div style="width: ${pct}%; background-color: ${col.hex};" class="h-full rounded-full transition-all"></div>
+              </div>
+            </div>
+          `;
+            })
+            .join("");
+          return;
+        }
+
+        // ALL ACTIONS TAB: Grouped by Recurring (Daily/Weekdays), One-Time (Once), and Paused
+        thresholdBar.classList.add("hidden");
+        const activeList = state.actions.filter((a) => !isActionPausedNow(a));
+        const pausedList = state.actions.filter((a) => isActionPausedNow(a));
+
+        const recurringActions = activeList.filter((a) =>
+          a.slots.some(
+            (s) => s.repeat.type === "daily" || s.repeat.type === "weekdays",
+          ),
+        );
+        const onceActions = activeList.filter(
+          (a) =>
+            !a.slots.some(
+              (s) => s.repeat.type === "daily" || s.repeat.type === "weekdays",
+            ),
+        );
+
+        function renderActionCard(a, isPaused = false) {
+          const col = ACTION_COLORS[a.color] || ACTION_COLORS.crimson;
+          return `
+          <div class="bg-[#2D2827] border border-white/10 rounded-xl p-3 flex items-start justify-between gap-2 ${isPaused ? "opacity-70" : ""}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${col.hex};"></span>
+                <span class="text-xs font-semibold text-stone-100 truncate">${a.name}</span>
+              </div>
+              <p class="text-[11px] text-stone-400 mt-1 leading-snug">${summarizeActionSlots(a)}</p>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              ${
+                isPaused
+                  ? `
+                <button type="button" data-resume-action="${a.id}" title="Resume Action From Now"
+                  class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-stone-950 text-[11px] font-semibold transition">
+                  Resume
+                </button>
+              `
+                  : `
+                <button type="button" data-load-focus="${a.id}" title="Load into Focus Session"
+                  class="w-7 h-7 rounded-lg bg-[#E84A43]/15 hover:bg-[#E84A43] text-[#E84A43] hover:text-white flex items-center justify-center transition">
+                  <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                </button>
+              `
+              }
+              <button type="button" data-edit-action="${a.id}" title="Edit Action"
+                class="w-7 h-7 rounded-lg hover:bg-white/10 text-stone-400 hover:text-stone-100 flex items-center justify-center transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-delete-action="${a.id}" title="Pause or Delete Action"
+                class="w-7 h-7 rounded-lg hover:bg-red-500/15 text-stone-400 hover:text-red-400 flex items-center justify-center transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        }
+
+        let html = "";
+        if (recurringActions.length > 0) {
+          html += `<div class="space-y-2">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 px-1">Recurring Actions (Daily / Weekdays)</div>
+          ${recurringActions.map((a) => renderActionCard(a, false)).join("")}
+        </div>`;
+        }
+        if (onceActions.length > 0) {
+          html += `<div class="space-y-2 pt-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 px-1">One-Time Actions (Once)</div>
+          ${onceActions.map((a) => renderActionCard(a, false)).join("")}
+        </div>`;
+        }
+        if (pausedList.length > 0) {
+          html += `<div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 px-1">Stopped / Paused Actions</div>
+          ${pausedList.map((a) => renderActionCard(a, true)).join("")}
+        </div>`;
+        }
+
+        container.innerHTML = html;
+      }
+
+      // =========================================================================
+      // 8. ACTION MODAL (Create / Edit Entire History, Mandatory Repeat, Duration Sync)
+      // =========================================================================
+      let modalDraftSlots = [];
+      let modalDraftPhases = [];
+      let selectedModalColor = "crimson";
+
+      function renderModalColorSwatches() {
+        const box = document.getElementById("action-color-swatches");
+        box.innerHTML = COLOR_KEYS.map((key) => {
+          const c = ACTION_COLORS[key];
+          const isSel = key === selectedModalColor;
+          return `
+          <button type="button" data-pick-color="${key}" title="${c.label}"
+            style="background-color: ${c.hex};"
+            class="w-7 h-7 rounded-full transition flex items-center justify-center ${isSel ? "ring-2 ring-white scale-110" : "opacity-75 hover:opacity-100"}">
+            ${isSel ? `<i data-lucide="check" class="w-3.5 h-3.5" style="color: ${c.text};"></i>` : ""}
+          </button>
+        `;
+        }).join("");
+      }
+
+      function openActionModal(editActionId = null) {
+        const modal = document.getElementById("action-modal");
+        const titleEl = document.getElementById("action-modal-title");
+        const idInput = document.getElementById("action-edit-id");
+        const nameInput = document.getElementById("action-name-input");
+        const startsInput = document.getElementById("action-starts-on");
+
+        if (editActionId) {
+          const action = state.actions.find((a) => a.id === editActionId);
+          if (!action) return;
+          titleEl.textContent = "Edit Action (Updates Past & Future)";
+          idInput.value = action.id;
+          nameInput.value = action.name;
+          selectedModalColor = action.color || "crimson";
+          startsInput.value = action.startsOn;
+          modalDraftSlots = JSON.parse(JSON.stringify(action.slots));
+          modalDraftPhases = JSON.parse(JSON.stringify(action.phases || []));
+        } else {
+          titleEl.textContent = "New Action";
+          idInput.value = "";
+          nameInput.value = "";
+          selectedModalColor = "crimson";
+          startsInput.value = state.selectedDateKey;
+          // Repeat type is intentionally null (No default selected!)
+          modalDraftSlots = [
+            {
+              id: "slot_" + Date.now(),
+              startMin: 9 * 60,
+              endMin: 9 * 60 + 30,
+              repeat: { type: null, days: [], date: state.selectedDateKey },
+            },
+          ];
+          modalDraftPhases = [];
+        }
+
+        renderModalColorSwatches();
+        renderModalSlots();
+        renderModalPhases();
+        modal.classList.remove("hidden");
+        lucide.createIcons();
+      }
+
+      function computeSlotDuration(slot) {
+        if (slot.endMin === slot.startMin) return 1440;
+        return slot.endMin > slot.startMin
+          ? slot.endMin - slot.startMin
+          : 1440 - slot.startMin + slot.endMin;
+      }
+
+      function renderModalSlots() {
+        const container = document.getElementById("action-slots-container");
+        container.innerHTML = modalDraftSlots
+          .map((slot, idx) => {
+            const dur = computeSlotDuration(slot);
+            const crossesMidnight = slot.endMin <= slot.startMin;
+            const rType = slot.repeat.type;
+            const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
+
+            return `
+          <div data-slot-idx="${idx}" class="bg-[#211E1D] border border-white/10 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div>
+                  <span class="block text-[10px] text-stone-400 mb-0.5">Start (Type + A/P)</span>
+                  <div class="slot-start-picker"></div>
+                </div>
+                <span class="text-stone-500 pt-3">→</span>
+                <div>
+                  <span class="block text-[10px] text-stone-400 mb-0.5">End (Type + A/P)</span>
+                  <div class="slot-end-picker"></div>
+                </div>
+              </div>
+
+              ${
+                modalDraftSlots.length > 1
+                  ? `
+                <button type="button" data-remove-slot="${idx}" class="text-xs text-stone-500 hover:text-red-400 p-1">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              `
+                  : ""
+              }
+            </div>
+
+            <!-- Quick Preset Durations + Custom Typed Duration (Auto-Updates End Time) -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/5">
+              <span class="text-[10px] text-stone-400 mr-1">Duration:</span>
+              ${[15, 30, 45, 60, 90]
+                .map(
+                  (m) => `
+                <button type="button" data-slot-preset="${idx}:${m}"
+                  class="text-[11px] font-mono-num px-2 py-0.5 rounded ${dur === m ? "bg-[#E84A43] text-white font-semibold" : "bg-[#2E2928] text-stone-300 hover:bg-[#3A3433]"}">
+                  ${m}m
+                </button>
+              `,
+                )
+                .join("")}
+              <div class="flex items-center gap-1 ml-auto bg-[#181514] px-2 py-0.5 rounded border border-white/10">
+                <input type="number" min="1" max="1440" value="${dur}" data-slot-custom-dur="${idx}"
+                  class="slot-dur-input w-11 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none" />
+                <span class="text-[10px] text-stone-400">min</span>
+              </div>
+            </div>
+
+            ${crossesMidnight ? `<div class="text-[11px] text-amber-400">Ends next day (crosses midnight)</div>` : ""}
+
+            <!-- Repeat Selector (Mandatory — Nothing Selected By Default) -->
+            <div class="pt-1 border-t border-white/5 space-y-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-medium ${!rType ? "text-amber-400" : "text-stone-400"} mr-1">Repeat *:</span>
+                ${["daily", "weekdays", "once"]
+                  .map(
+                    (t) => `
+                  <button type="button" data-slot-repeat="${idx}:${t}"
+                    class="text-[11px] capitalize px-2.5 py-1 rounded-lg border transition ${rType === t ? "bg-[#E84A43] border-[#E84A43] text-white font-semibold" : "bg-[#2A2524] border-white/10 text-stone-300 hover:bg-white/10"}">
+                    ${t}
+                  </button>
+                `,
+                  )
+                  .join("")}
+              </div>
+
+              ${
+                rType === "weekdays"
+                  ? `
+                <div class="flex items-center gap-1.5">
+                  ${dayLabels
+                    .map((lbl, dow) => {
+                      const active = (slot.repeat.days || []).includes(dow);
+                      return `<button type="button" data-slot-dow="${idx}:${dow}"
+                      class="w-7 h-7 rounded-lg text-xs font-semibold ${active ? "bg-[#E84A43] text-white" : "bg-[#2A2524] text-stone-400 hover:bg-white/10"}">${lbl}</button>`;
+                    })
+                    .join("")}
+                </div>
+              `
+                  : ""
+              }
+
+              ${
+                rType === "once"
+                  ? `
+                <div>
+                  <input type="date" value="${slot.repeat.date || state.selectedDateKey}" data-slot-once-date="${idx}"
+                    class="bg-[#181514] text-xs text-stone-100 px-2.5 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]" />
+                </div>
+              `
+                  : ""
+              }
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+
+        // Attach Typed Time Pickers to each Slot Card
+        container.querySelectorAll("[data-slot-idx]").forEach((cardEl) => {
+          const idx = parseInt(cardEl.dataset.slotIdx, 10);
+          const slot = modalDraftSlots[idx];
+          const startBox = cardEl.querySelector(".slot-start-picker");
+          const endBox = cardEl.querySelector(".slot-end-picker");
+          const durInput = cardEl.querySelector(".slot-dur-input");
+
+          let endPickerCtrl = null;
+
+          createTypedTimePicker(startBox, slot.startMin, (newStart) => {
+            const currentDur = computeSlotDuration(slot);
+            slot.startMin = newStart;
+            slot.endMin = (newStart + currentDur) % 1440;
+            if (slot.endMin === 0) slot.endMin = 1440;
+            if (endPickerCtrl) endPickerCtrl.setMinutes(slot.endMin);
+            updatePhaseBudgetValidation();
+          });
+
+          endPickerCtrl = createTypedTimePicker(
+            endBox,
+            slot.endMin,
+            (newEnd) => {
+              slot.endMin = newEnd === 0 ? 1440 : newEnd;
+              const updatedDur = computeSlotDuration(slot);
+              durInput.value = updatedDur;
+              updatePhaseBudgetValidation();
+            },
+          );
+        });
+
+        updatePhaseBudgetValidation();
+      }
+
+      function renderModalPhases() {
+        const container = document.getElementById("action-phases-container");
+        if (modalDraftPhases.length === 0) {
+          container.innerHTML = `<div class="text-[11px] text-stone-500 italic">No custom phases added (defaults to 25m Focus + 5m Break when loaded in timer).</div>`;
+          updatePhaseBudgetValidation();
+          return;
+        }
+
+        container.innerHTML = modalDraftPhases
+          .map(
+            (p, idx) => `
+        <div class="flex items-center gap-2 bg-[#211E1D] px-3 py-1.5 rounded-xl border border-white/10">
+          <span class="text-xs font-semibold px-2 py-0.5 rounded ${p.kind === "break" ? "bg-emerald-500/20 text-emerald-300" : "bg-[#E84A43]/20 text-[#E84A43]"}">
+            ${p.kind === "break" ? "Break" : "Focus"}
+          </span>
+          <input type="number" min="1" max="1440" value="${p.minutes}" data-phase-min-idx="${idx}"
+            class="w-16 bg-[#181514] text-xs font-mono-num text-stone-100 text-center py-1 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]" />
+          <span class="text-xs text-stone-400">minutes</span>
+          <button type="button" data-remove-phase="${idx}" class="ml-auto text-stone-500 hover:text-red-400">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `,
+          )
+          .join("");
+
+        updatePhaseBudgetValidation();
+      }
+
+      function updatePhaseBudgetValidation() {
+        const statusEl = document.getElementById("phase-budget-status");
+        const saveBtn = document.getElementById("save-action-btn");
+
+        const minSlotDur = Math.min(
+          ...modalDraftSlots.map(computeSlotDuration),
+        );
+        const totalPhaseMin = modalDraftPhases.reduce(
+          (sum, p) => sum + (parseInt(p.minutes, 10) || 0),
+          0,
+        );
+
+        // Check mandatory repeat selection
+        const allRepeatsSelected = modalDraftSlots.every((s) => {
+          if (!s.repeat.type) return false;
+          if (
+            s.repeat.type === "weekdays" &&
+            (!s.repeat.days || s.repeat.days.length === 0)
+          )
+            return false;
+          if (s.repeat.type === "once" && !s.repeat.date) return false;
+          return true;
+        });
+
+        if (modalDraftPhases.length > 0 && totalPhaseMin > minSlotDur) {
+          statusEl.innerHTML = `<span class="text-red-400 font-semibold">Total ${totalPhaseMin}m / Slot ${minSlotDur}m — Exceeds slot duration!</span>`;
+          saveBtn.disabled = true;
+          return;
+        }
+
+        if (modalDraftPhases.length > 0) {
+          const free = minSlotDur - totalPhaseMin;
+          statusEl.innerHTML = `Total <b>${totalPhaseMin}m</b> / Slot <b>${minSlotDur}m</b> ${free > 0 ? `<span class="text-stone-500">(${free}m free)</span>` : ""}`;
+        } else {
+          statusEl.innerHTML = "";
+        }
+
+        saveBtn.disabled = !allRepeatsSelected;
+      }
+
+      // =========================================================================
+      // 9. SESSION MODAL (Manual Log & Edit via Pencil / Right-Click)
+      // =========================================================================
+      let sessionStartPicker = null;
+      let sessionEndPicker = null;
+      let contextMenuTargetSessionId = null;
+
+      function openSessionModal(editSessionId = null) {
+        if (state.actions.length === 0) {
+          showToast("Create an Action first before logging a session.");
+          return;
+        }
+
+        const modal = document.getElementById("session-modal");
+        const titleEl = document.getElementById("session-modal-title");
+        const idInput = document.getElementById("session-edit-id");
+        const actionSel = document.getElementById("session-action-select");
+        const durInput = document.getElementById("session-custom-duration");
+        const delBtn = document.getElementById("modal-delete-session-btn");
+
+        actionSel.innerHTML = state.actions
+          .map((a) => `<option value="${a.id}">${a.name}</option>`)
+          .join("");
+
+        let startMin = 9 * 60;
+        let endMin = 9 * 60 + 30;
+
+        if (editSessionId) {
+          const sess = state.sessions.find((s) => s.id === editSessionId);
+          if (!sess) return;
+          titleEl.textContent = "Edit Session";
+          idInput.value = sess.id;
+          actionSel.value = sess.actionId;
+          const st = new Date(sess.startAt);
+          const en = new Date(sess.endAt);
+          startMin = st.getHours() * 60 + st.getMinutes();
+          endMin = en.getHours() * 60 + en.getMinutes();
+          if (toDateKey(en) !== sess.dateKey || endMin <= startMin)
+            endMin = 1440;
+          delBtn.classList.remove("hidden");
+        } else {
+          titleEl.textContent = "Add Manual Session";
+          idInput.value = "";
+          const now = new Date();
+          startMin = now.getHours() * 60 + now.getMinutes();
+          endMin = Math.min(1440, startMin + 30);
+          delBtn.classList.add("hidden");
+        }
+
+        const initialDur = Math.max(1, endMin - startMin);
+        durInput.value = initialDur;
+
+        sessionStartPicker = createTypedTimePicker(
+          document.getElementById("session-start-picker"),
+          startMin,
+          (newStart) => {
+            const curDur = Math.max(1, parseInt(durInput.value, 10) || 30);
+            const computedEnd = Math.min(1440, newStart + curDur);
+            sessionEndPicker.setMinutes(computedEnd);
+          },
+        );
+
+        sessionEndPicker = createTypedTimePicker(
+          document.getElementById("session-end-picker"),
+          endMin,
+          (newEnd) => {
+            const st = sessionStartPicker.getMinutes();
+            const actualEnd = newEnd === 0 ? 1440 : newEnd;
+            const diff = Math.max(1, actualEnd - st);
+            durInput.value = diff;
+          },
+        );
+
+        modal.classList.remove("hidden");
+        lucide.createIcons();
+      }
+
+      // =========================================================================
+      // 10. ADVANCED ANALYTICS DASHBOARD (Weekly & Monthly Repeated Action Stats)
+      // =========================================================================
+      function renderAnalyticsDashboard() {
+        const container = document.getElementById("dashboard-content");
+        const daysCount = state.dashboardRangeDays;
+
+        // Build array of dateKeys ending on selectedDateKey
+        const dateKeys = [];
+        for (let i = daysCount - 1; i >= 0; i--) {
+          dateKeys.push(addDays(state.selectedDateKey, -i));
+        }
+
+        let totalPlannedMin = 0;
+        let totalActualMin = 0;
+        const dailyStats = [];
+        const perActionMap = {};
+
+        for (const action of state.actions) {
+          perActionMap[action.id] = {
+            id: action.id,
+            name: action.name,
+            color: action.color,
+            plannedMin: 0,
+            actualMin: 0,
+            scheduledDays: 0,
+            completedDays: 0,
+          };
+        }
+
+        for (const dk of dateKeys) {
+          const occs = occurrencesFor(dk);
+          const dayPlanned = occs.reduce(
+            (s, o) => s + (o.endMin - o.startMin),
+            0,
+          );
+          const daySessions = state.sessions.filter((s) => s.dateKey === dk);
+          const dayActual = daySessions.reduce(
+            (s, x) =>
+              s + Math.max(1, Math.round((x.endAt - x.startAt) / 60000)),
+            0,
+          );
+
+          totalPlannedMin += dayPlanned;
+          totalActualMin += dayActual;
+          dailyStats.push({
+            dateKey: dk,
+            plannedMin: dayPlanned,
+            actualMin: dayActual,
+          });
+
+          // Aggregate per action
+          const occByAct = {};
+          for (const o of occs) {
+            occByAct[o.actionId] =
+              (occByAct[o.actionId] || 0) + (o.endMin - o.startMin);
+          }
+          const actByAct = {};
+          for (const s of daySessions) {
+            actByAct[s.actionId] =
+              (actByAct[s.actionId] || 0) +
+              Math.max(1, Math.round((s.endAt - s.startAt) / 60000));
+            if (!perActionMap[s.actionId]) {
+              perActionMap[s.actionId] = {
+                id: s.actionId,
+                name: s.actionName,
+                color: s.color || "crimson",
+                plannedMin: 0,
+                actualMin: 0,
+                scheduledDays: 0,
+                completedDays: 0,
+              };
+            }
+          }
+
+          for (const actId of Object.keys(perActionMap)) {
+            const pMin = occByAct[actId] || 0;
+            const aMin = actByAct[actId] || 0;
+            perActionMap[actId].plannedMin += pMin;
+            perActionMap[actId].actualMin += aMin;
+            if (pMin > 0) {
+              perActionMap[actId].scheduledDays++;
+              if (aMin >= pMin * (state.completionThreshold / 100)) {
+                perActionMap[actId].completedDays++;
+              }
+            }
+          }
+        }
+
+        const adherencePct =
+          totalPlannedMin > 0
+            ? Math.min(
+                100,
+                Math.round((totalActualMin / totalPlannedMin) * 100),
+              )
+            : totalActualMin > 0
+              ? 100
+              : 0;
+        const activeDays = dailyStats.filter((d) => d.actualMin > 0).length;
+        const avgDailyActual = Math.round(totalActualMin / daysCount);
+        const maxBarMin = Math.max(
+          60,
+          ...dailyStats.map((d) => Math.max(d.plannedMin, d.actualMin)),
+        );
+
+        const actionList = Object.values(perActionMap).sort(
+          (a, b) => b.actualMin + b.plannedMin - (a.actualMin + a.plannedMin),
+        );
+
+        container.innerHTML = `
+        <!-- Top 4 KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+            <div class="text-[11px] text-stone-400">Total Actual Focus</div>
+            <div class="text-xl font-bold font-mono-num text-[#E84A43] mt-1">${formatDuration(totalActualMin)}</div>
+            <div class="text-[11px] text-stone-500 mt-1">Avg ${formatDuration(avgDailyActual)} / day</div>
+          </div>
+
+          <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+            <div class="text-[11px] text-stone-400">Total Planned Schedule</div>
+            <div class="text-xl font-bold font-mono-num text-stone-100 mt-1">${formatDuration(totalPlannedMin)}</div>
+            <div class="text-[11px] text-stone-500 mt-1">Over last ${daysCount} days</div>
+          </div>
+
+          <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+            <div class="text-[11px] text-stone-400">Productivity Adherence</div>
+            <div class="text-xl font-bold font-mono-num text-amber-400 mt-1">${adherencePct}%</div>
+            <div class="w-full h-1.5 bg-[#1D1A19] rounded-full mt-2 overflow-hidden">
+              <div style="width: ${adherencePct}%" class="h-full bg-gradient-to-r from-[#E84A43] to-amber-400"></div>
+            </div>
+          </div>
+
+          <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+            <div class="text-[11px] text-stone-400">Active Focus Days</div>
+            <div class="text-xl font-bold font-mono-num text-stone-100 mt-1">${activeDays} / ${daysCount}d</div>
+            <div class="text-[11px] text-stone-500 mt-1">${Math.round((activeDays / daysCount) * 100)}% consistency rate</div>
+          </div>
+        </div>
+
+        <!-- Daily Planned vs Actual Bar Chart -->
+        <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-semibold text-stone-100">Planned vs Actual Trend (${daysCount === 7 ? "Last 7 Days" : "Last 30 Days"})</h3>
+              <p class="text-[11px] text-stone-400">Gray bars = Planned schedule · Crimson bars = Actual logged sessions</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="flex items-center gap-1 text-stone-400"><span class="w-2.5 h-2.5 rounded-sm bg-stone-500"></span> Planned</span>
+              <span class="flex items-center gap-1 text-stone-200"><span class="w-2.5 h-2.5 rounded-sm bg-[#E84A43]"></span> Actual</span>
+            </div>
+          </div>
+
+          <div class="h-44 flex items-end gap-1 sm:gap-2 pt-4 pb-1 px-1 border-b border-white/10">
+            ${dailyStats
+              .map((d) => {
+                const pHeight = Math.round((d.plannedMin / maxBarMin) * 100);
+                const aHeight = Math.round((d.actualMin / maxBarMin) * 100);
+                const dt = parseDateKey(d.dateKey);
+                const lbl =
+                  daysCount === 7
+                    ? dt.toLocaleDateString("en-US", { weekday: "short" })
+                    : String(dt.getDate());
+                return `
+                <div class="flex-1 h-full flex flex-col items-center justify-end group relative">
+                  <div class="w-full h-full flex items-end justify-center gap-0.5">
+                    <div style="height: ${pHeight}%" title="${d.dateKey} Planned: ${formatDuration(d.plannedMin)}"
+                      class="w-1/2 max-w-[14px] bg-stone-500/70 rounded-t transition-all"></div>
+                    <div style="height: ${aHeight}%" title="${d.dateKey} Actual: ${formatDuration(d.actualMin)}"
+                      class="w-1/2 max-w-[14px] bg-[#E84A43] rounded-t transition-all"></div>
+                  </div>
+                  <span class="text-[9px] font-mono-num text-stone-400 mt-1.5">${lbl}</span>
+                </div>
+              `;
+              })
+              .join("")}
+          </div>
+        </div>
+
+        <!-- Repeated Actions Breakdown Table & Progress Bars -->
+        <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
+          <h3 class="text-xs font-semibold text-stone-100 mb-3">Action-by-Action Breakdown (Scheduled vs Completed)</h3>
+          ${
+            actionList.length === 0
+              ? `<p class="text-xs text-stone-500">No Action data available for this period.</p>`
+              : `
+            <div class="space-y-3">
+              ${actionList
+                .map((item) => {
+                  const col =
+                    ACTION_COLORS[item.color] || ACTION_COLORS.crimson;
+                  const pct =
+                    item.plannedMin > 0
+                      ? Math.min(
+                          100,
+                          Math.round((item.actualMin / item.plannedMin) * 100),
+                        )
+                      : item.actualMin > 0
+                        ? 100
+                        : 0;
+                  return `
+                  <div class="bg-[#221F1E] p-3 rounded-xl border border-white/5 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${col.hex};"></span>
+                        <span class="text-xs font-semibold text-stone-100">${item.name}</span>
+                      </div>
+                      <div class="flex items-center gap-4 text-[11px] font-mono-num">
+                        <span class="text-stone-400">Planned: <b class="text-stone-200">${formatDuration(item.plannedMin)}</b></span>
+                        <span class="text-stone-400">Actual: <b style="color: ${col.hex};">${formatDuration(item.actualMin)}</b></span>
+                        <span class="text-stone-400">Target Hit: <b class="text-stone-200">${item.completedDays}/${item.scheduledDays}d</b></span>
+                        <span class="px-2 py-0.5 rounded bg-white/5 text-stone-200 font-bold">${pct}%</span>
+                      </div>
+                    </div>
+                    <div class="w-full h-2 bg-[#171413] rounded-full overflow-hidden">
+                      <div style="width: ${pct}%; background-color: ${col.hex};" class="h-full rounded-full"></div>
+                    </div>
+                  </div>
+                `;
+                })
+                .join("")}
+            </div>
+          `
+          }
+        </div>
+      `;
+      }
+
+      // =========================================================================
+      // 11. DATE NAVIGATION, MINI-CALENDAR & HEADER STATS
+      // =========================================================================
+      function renderDateNavigation() {
+        const strip = document.getElementById("week-strip");
+        const days = [];
+        for (let offset = -3; offset <= 3; offset++) {
+          days.push(addDays(state.selectedDateKey, offset));
+        }
+
+        strip.innerHTML = days
+          .map((dk) => {
+            const dt = parseDateKey(dk);
+            const isSelected = dk === state.selectedDateKey;
+            const isToday = dk === todayKey;
+            const hasSessions = state.sessions.some((s) => s.dateKey === dk);
+            const dayShort = dt
+              .toLocaleDateString("en-US", { weekday: "short" })
+              .toUpperCase();
+
+            return `
+          <button type="button" data-select-date="${dk}"
+            class="flex flex-col items-center py-1.5 px-1 rounded-xl transition ${isSelected ? "bg-[#E84A43] text-white shadow-md" : "bg-[#312C2B] text-stone-400 hover:bg-[#3B3534]"}">
+            <span class="text-[9px] font-bold tracking-wider">${dayShort}</span>
+            <span class="text-xs font-bold mt-0.5">${String(dt.getDate()).padStart(2, "0")}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasSessions ? (isSelected ? "bg-white" : "bg-[#E84A43]") : isToday ? "bg-amber-400" : "bg-transparent"}"></span>
+          </button>
+        `;
+          })
+          .join("");
+
+        document.getElementById("selected-date-title").textContent =
+          formatFullDateTitle(state.selectedDateKey);
+        document
+          .getElementById("today-jump-btn")
+          .classList.toggle("hidden", state.selectedDateKey === todayKey);
+
+        // Update Header Totals
+        const occs = occurrencesFor(state.selectedDateKey);
+        const totalPlanned = occs.reduce(
+          (s, o) => s + (o.endMin - o.startMin),
+          0,
+        );
+        const daySess = state.sessions.filter(
+          (s) => s.dateKey === state.selectedDateKey,
+        );
+        const totalActual = daySess.reduce(
+          (s, x) => s + Math.max(1, Math.round((x.endAt - x.startAt) / 60000)),
+          0,
+        );
+
+        document.getElementById("header-planned-total").textContent =
+          formatDuration(totalPlanned);
+        document.getElementById("header-actual-total").textContent =
+          formatDuration(totalActual);
+      }
+
+      function renderMiniCalendar() {
+        const year = state.calendarMonthDate.getFullYear();
+        const month = state.calendarMonthDate.getMonth();
+        document.getElementById("cal-month-label").textContent =
+          state.calendarMonthDate.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+          });
+
+        const firstDow = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const grid = document.getElementById("cal-days-grid");
+
+        let html = "";
+        for (let i = 0; i < firstDow; i++) html += `<span></span>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dk = toDateKey(new Date(year, month, d));
+          const isSel = dk === state.selectedDateKey;
+          const isTod = dk === todayKey;
+          html += `<button type="button" data-cal-pick="${dk}"
+          class="py-1 rounded-lg font-mono-num text-xs ${isSel ? "bg-[#E84A43] text-white font-bold" : isTod ? "border border-[#E84A43] text-[#E84A43]" : "text-stone-300 hover:bg-white/10"}">${d}</button>`;
+        }
+        grid.innerHTML = html;
+      }
+
+      function showToast(msg) {
+        const box = document.getElementById("toast-box");
+        document.getElementById("toast-message").textContent = msg;
+        box.classList.remove("opacity-0", "translate-y-2");
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          box.classList.add("opacity-0", "translate-y-2");
+        }, 2800);
+      }
+
+      function renderAll() {
+        renderDateNavigation();
+        renderTimelineGrid();
+        renderPlannedBlocks();
+        renderActualSessions();
+        renderActionsPanel();
+        renderFocusPanel();
+        lucide.createIcons();
+      }
+
+      // =========================================================================
+      // 12. EVENT LISTENERS & DELEGATION
+      // =========================================================================
+      function bindAllEvents() {
+        // Date navigation
+        document
+          .getElementById("prev-day-btn")
+          .addEventListener("click", () => {
+            state.selectedDateKey = addDays(state.selectedDateKey, -1);
+            renderAll();
+          });
+        document
+          .getElementById("next-day-btn")
+          .addEventListener("click", () => {
+            state.selectedDateKey = addDays(state.selectedDateKey, 1);
+            renderAll();
+          });
+        document
+          .getElementById("today-jump-btn")
+          .addEventListener("click", () => {
+            state.selectedDateKey = todayKey;
+            renderAll();
+            scrollToCurrentTime();
+          });
+        document.getElementById("week-strip").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-select-date]");
+          if (btn) {
+            state.selectedDateKey = btn.dataset.selectDate;
+            renderAll();
+          }
+        });
+
+        // Mini Calendar
+        const calPop = document.getElementById("mini-calendar-popover");
+        document
+          .getElementById("open-calendar-btn")
+          .addEventListener("click", () => {
+            state.calendarMonthDate = parseDateKey(state.selectedDateKey);
+            renderMiniCalendar();
+            calPop.classList.toggle("hidden");
+          });
+        document
+          .getElementById("cal-prev-month")
+          .addEventListener("click", () => {
+            state.calendarMonthDate.setMonth(
+              state.calendarMonthDate.getMonth() - 1,
+            );
+            renderMiniCalendar();
+          });
+        document
+          .getElementById("cal-next-month")
+          .addEventListener("click", () => {
+            state.calendarMonthDate.setMonth(
+              state.calendarMonthDate.getMonth() + 1,
+            );
+            renderMiniCalendar();
+          });
+        calPop.addEventListener("click", (e) => {
+          const pick = e.target.closest("[data-cal-pick]");
+          if (pick) {
+            state.selectedDateKey = pick.dataset.calPick;
+            calPop.classList.add("hidden");
+            renderAll();
+          }
+        });
+
+        // Keyboard shortcuts (← → T)
+        window.addEventListener("keydown", (e) => {
+          if (
+            ["INPUT", "SELECT", "TEXTAREA"].includes(
+              document.activeElement.tagName,
+            )
+          )
+            return;
+          if (e.key === "ArrowLeft") {
+            state.selectedDateKey = addDays(state.selectedDateKey, -1);
+            renderAll();
+          } else if (e.key === "ArrowRight") {
+            state.selectedDateKey = addDays(state.selectedDateKey, 1);
+            renderAll();
+          } else if (e.key.toLowerCase() === "t") {
+            state.selectedDateKey = todayKey;
+            renderAll();
+            scrollToCurrentTime();
+          }
+        });
+
+        // Zoom Buttons
+        document.getElementById("zoom-in-btn").addEventListener("click", () => {
+          state.pxPerMin = Math.min(
+            10,
+            Number((state.pxPerMin + 0.3).toFixed(2)),
+          );
+          renderAll();
+          saveState();
+        });
+        document
+          .getElementById("zoom-out-btn")
+          .addEventListener("click", () => {
+            state.pxPerMin = Math.max(
+              0.4,
+              Number((state.pxPerMin - 0.3).toFixed(2)),
+            );
+            renderAll();
+            saveState();
+          });
+
+        // Right Column Tabs & Threshold
+        document
+          .getElementById("tab-remaining-btn")
+          .addEventListener("click", () => {
+            state.rightTab = "remaining";
+            renderActionsPanel();
+            lucide.createIcons();
+          });
+        document
+          .getElementById("tab-all-actions-btn")
+          .addEventListener("click", () => {
+            state.rightTab = "all";
+            renderActionsPanel();
+            lucide.createIcons();
+          });
+        document
+          .getElementById("completion-threshold-input")
+          .addEventListener("input", (e) => {
+            const val = Math.min(
+              100,
+              Math.max(1, parseInt(e.target.value, 10) || 70),
+            );
+            state.completionThreshold = val;
+            saveState();
+            renderActionsPanel();
+            lucide.createIcons();
+          });
+
+        // Delegated Clicks on Actions & Planned Cards
+        document.body.addEventListener("click", (e) => {
+          // Hide context menu if clicking elsewhere
+          if (!e.target.closest("#session-context-menu")) {
+            document
+              .getElementById("session-context-menu")
+              .classList.add("hidden");
+          }
+
+          const loadBtn = e.target.closest("[data-load-focus]");
+          if (loadBtn) {
+            loadActionIntoFocus(loadBtn.dataset.loadFocus);
+            return;
+          }
+
+          const quickLogBtn = e.target.closest("[data-quick-log]");
+          if (quickLogBtn) {
+            logPlannedAsActual(
+              quickLogBtn.dataset.quickLog,
+              parseInt(quickLogBtn.dataset.qstart, 10),
+              parseInt(quickLogBtn.dataset.qend, 10),
+              "planned-plus",
+            );
+            return;
+          }
+
+          const editActBtn = e.target.closest("[data-edit-action]");
+          if (editActBtn) {
+            openActionModal(editActBtn.dataset.editAction);
+            return;
+          }
+
+          const delActBtn = e.target.closest("[data-delete-action]");
+          if (delActBtn) {
+            openDeleteActionModal(delActBtn.dataset.deleteAction);
+            return;
+          }
+
+          const resumeBtn = e.target.closest("[data-resume-action]");
+          if (resumeBtn) {
+            const act = state.actions.find(
+              (a) => a.id === resumeBtn.dataset.resumeAction,
+            );
+            if (act) {
+              if (!act.activeIntervals) act.activeIntervals = [];
+              act.activeIntervals.push({ startMs: Date.now(), endMs: null });
+              saveState();
+              renderAll();
+              showToast(`Resumed "${act.name}" from now`);
+            }
+            return;
+          }
+
+          // Pencil Icon on Actual Session Card -> Open Session Edit Modal
+          const editSessBtn = e.target.closest("[data-edit-session-btn]");
+          if (editSessBtn) {
+            e.stopPropagation();
+            openSessionModal(editSessBtn.dataset.editSessionBtn);
+            return;
+          }
+        });
+
+        // Right-Click Context Menu on Actual Sessions
+        document
+          .getElementById("actual-blocks-layer")
+          .addEventListener("contextmenu", (e) => {
+            const card = e.target.closest(".actual-session-card");
+            if (!card) return;
+            e.preventDefault();
+            contextMenuTargetSessionId = card.dataset.sessionId;
+            const menu = document.getElementById("session-context-menu");
+            menu.style.left = `${Math.min(window.innerWidth - 160, e.clientX)}px`;
+            menu.style.top = `${Math.min(window.innerHeight - 90, e.clientY)}px`;
+            menu.classList.remove("hidden");
+          });
+
+        document
+          .getElementById("ctx-edit-session")
+          .addEventListener("click", () => {
+            if (contextMenuTargetSessionId)
+              openSessionModal(contextMenuTargetSessionId);
+          });
+        document
+          .getElementById("ctx-delete-session")
+          .addEventListener("click", () => {
+            if (!contextMenuTargetSessionId) return;
+            state.sessions = state.sessions.filter(
+              (s) => s.id !== contextMenuTargetSessionId,
+            );
+            saveState();
+            renderAll();
+            showToast("Session deleted");
+          });
+
+        // Focus Panel Controls & Session-Only Phase Editor
+        document
+          .getElementById("focus-action-select")
+          .addEventListener("change", (e) => {
+            loadActionIntoFocus(e.target.value);
+          });
+        document
+          .getElementById("timer-toggle-btn")
+          .addEventListener("click", startOrToggleTimer);
+        document
+          .getElementById("timer-skip-btn")
+          .addEventListener("click", () => advanceOrCompleteTimer(true));
+        document
+          .getElementById("timer-finish-btn")
+          .addEventListener("click", finishAndSaveTimerSession);
+        document
+          .getElementById("timer-cancel-btn")
+          .addEventListener("click", () => {
+            resetTimerToLoadedAction();
+            showToast("Timer cancelled");
+          });
+
+        document
+          .getElementById("add-temp-focus-btn")
+          .addEventListener("click", () => {
+            state.timer.phases.push({ kind: "focus", minutes: 25 });
+            renderFocusPanel();
+            lucide.createIcons();
+          });
+        document
+          .getElementById("add-temp-break-btn")
+          .addEventListener("click", () => {
+            state.timer.phases.push({ kind: "break", minutes: 5 });
+            renderFocusPanel();
+            lucide.createIcons();
+          });
+
+        document
+          .getElementById("temp-phase-list")
+          .addEventListener("click", (e) => {
+            const tog = e.target.closest("[data-temp-toggle]");
+            if (tog) {
+              const idx = parseInt(tog.dataset.tempToggle, 10);
+              state.timer.phases[idx].kind =
+                state.timer.phases[idx].kind === "focus" ? "break" : "focus";
+              renderFocusPanel();
+              lucide.createIcons();
+              return;
+            }
+            const del = e.target.closest("[data-temp-del]");
+            if (del) {
+              const idx = parseInt(del.dataset.tempDel, 10);
+              state.timer.phases.splice(idx, 1);
+              if (state.timer.phaseIndex >= state.timer.phases.length)
+                state.timer.phaseIndex = 0;
+              if (state.timer.status === "idle") {
+                const cur = state.timer.phases[state.timer.phaseIndex];
+                state.timer.phaseDurationMs = cur.minutes * 60000;
+                state.timer.remainingMs = state.timer.phaseDurationMs;
+              }
+              renderFocusPanel();
+              lucide.createIcons();
+            }
+          });
+
+        document
+          .getElementById("temp-phase-list")
+          .addEventListener("input", (e) => {
+            const inp = e.target.closest("[data-temp-min]");
+            if (!inp) return;
+            const idx = parseInt(inp.dataset.tempMin, 10);
+            const mins = Math.max(1, parseInt(inp.value, 10) || 1);
+            state.timer.phases[idx].minutes = mins;
+            if (
+              idx === state.timer.phaseIndex &&
+              state.timer.status === "idle"
+            ) {
+              state.timer.phaseDurationMs = mins * 60000;
+              state.timer.remainingMs = state.timer.phaseDurationMs;
+            }
+            updateDialVisuals();
+          });
+
+        // Action Modal Events
+        document
+          .getElementById("open-new-action-btn")
+          .addEventListener("click", () => openActionModal(null));
+        document
+          .getElementById("close-action-modal-btn")
+          .addEventListener("click", () =>
+            document.getElementById("action-modal").classList.add("hidden"),
+          );
+        document
+          .getElementById("cancel-action-modal-btn")
+          .addEventListener("click", () =>
+            document.getElementById("action-modal").classList.add("hidden"),
+          );
+
+        document
+          .getElementById("action-color-swatches")
+          .addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pick-color]");
+            if (btn) {
+              selectedModalColor = btn.dataset.pickColor;
+              renderModalColorSwatches();
+              lucide.createIcons();
+            }
+          });
+
+        document
+          .getElementById("add-slot-btn")
+          .addEventListener("click", () => {
+            modalDraftSlots.push({
+              id: "slot_" + Date.now(),
+              startMin: 14 * 60,
+              endMin: 14 * 60 + 30,
+              repeat: { type: null, days: [], date: state.selectedDateKey },
+            });
+            renderModalSlots();
+            lucide.createIcons();
+          });
+
+        document
+          .getElementById("action-slots-container")
+          .addEventListener("click", (e) => {
+            const remBtn = e.target.closest("[data-remove-slot]");
+            if (remBtn) {
+              modalDraftSlots.splice(
+                parseInt(remBtn.dataset.removeSlot, 10),
+                1,
+              );
+              renderModalSlots();
+              lucide.createIcons();
+              return;
+            }
+
+            const presetBtn = e.target.closest("[data-slot-preset]");
+            if (presetBtn) {
+              const [idxStr, durStr] = presetBtn.dataset.slotPreset.split(":");
+              const idx = parseInt(idxStr, 10);
+              const dur = parseInt(durStr, 10);
+              const slot = modalDraftSlots[idx];
+              slot.endMin = (slot.startMin + dur) % 1440;
+              if (slot.endMin === 0) slot.endMin = 1440;
+              renderModalSlots();
+              lucide.createIcons();
+              return;
+            }
+
+            const repBtn = e.target.closest("[data-slot-repeat]");
+            if (repBtn) {
+              const [idxStr, rType] = repBtn.dataset.slotRepeat.split(":");
+              const idx = parseInt(idxStr, 10);
+              modalDraftSlots[idx].repeat.type = rType;
+              if (rType === "once" && !modalDraftSlots[idx].repeat.date) {
+                modalDraftSlots[idx].repeat.date = state.selectedDateKey;
+              }
+              renderModalSlots();
+              lucide.createIcons();
+              return;
+            }
+
+            const dowBtn = e.target.closest("[data-slot-dow]");
+            if (dowBtn) {
+              const [idxStr, dowStr] = dowBtn.dataset.slotDow.split(":");
+              const idx = parseInt(idxStr, 10);
+              const dow = parseInt(dowStr, 10);
+              const days = modalDraftSlots[idx].repeat.days || [];
+              const pos = days.indexOf(dow);
+              if (pos === -1) days.push(dow);
+              else days.splice(pos, 1);
+              modalDraftSlots[idx].repeat.days = days.sort((a, b) => a - b);
+              renderModalSlots();
+              lucide.createIcons();
+            }
+          });
+
+        document
+          .getElementById("action-slots-container")
+          .addEventListener("input", (e) => {
+            const customDurInp = e.target.closest("[data-slot-custom-dur]");
+            if (customDurInp) {
+              const idx = parseInt(customDurInp.dataset.slotCustomDur, 10);
+              const dur = Math.min(
+                1440,
+                Math.max(1, parseInt(customDurInp.value, 10) || 1),
+              );
+              const slot = modalDraftSlots[idx];
+              slot.endMin = (slot.startMin + dur) % 1440;
+              if (slot.endMin === 0) slot.endMin = 1440;
+              // Update End Time Picker display without losing focus on duration input
+              const cardEl = customDurInp.closest("[data-slot-idx]");
+              const endBox = cardEl.querySelector(".slot-end-picker");
+              const norm = ((slot.endMin % 1440) + 1440) % 1440;
+              const nh24 = Math.floor(norm / 60);
+              const nmin = norm % 60;
+              let nh12 = nh24 % 12;
+              if (nh12 === 0) nh12 = 12;
+              endBox.querySelector(".tp-hour").value = String(nh12).padStart(
+                2,
+                "0",
+              );
+              endBox.querySelector(".tp-min").value = String(nmin).padStart(
+                2,
+                "0",
+              );
+              endBox.querySelector(".tp-ampm").textContent =
+                nh24 >= 12 ? "PM" : "AM";
+              updatePhaseBudgetValidation();
+            }
+
+            const onceDateInp = e.target.closest("[data-slot-once-date]");
+            if (onceDateInp) {
+              const idx = parseInt(onceDateInp.dataset.slotOnceDate, 10);
+              modalDraftSlots[idx].repeat.date = onceDateInp.value;
+              updatePhaseBudgetValidation();
+            }
+          });
+
+        document
+          .getElementById("add-focus-phase-btn")
+          .addEventListener("click", () => {
+            modalDraftPhases.push({ kind: "focus", minutes: 15 });
+            renderModalPhases();
+            lucide.createIcons();
+          });
+        document
+          .getElementById("add-break-phase-btn")
+          .addEventListener("click", () => {
+            modalDraftPhases.push({ kind: "break", minutes: 5 });
+            renderModalPhases();
+            lucide.createIcons();
+          });
+        document
+          .getElementById("action-phases-container")
+          .addEventListener("click", (e) => {
+            const rem = e.target.closest("[data-remove-phase]");
+            if (rem) {
+              modalDraftPhases.splice(parseInt(rem.dataset.removePhase, 10), 1);
+              renderModalPhases();
+              lucide.createIcons();
+            }
+          });
+        document
+          .getElementById("action-phases-container")
+          .addEventListener("input", (e) => {
+            const minInp = e.target.closest("[data-phase-min-idx]");
+            if (minInp) {
+              const idx = parseInt(minInp.dataset.phaseMinIdx, 10);
+              modalDraftPhases[idx].minutes = Math.max(
+                1,
+                parseInt(minInp.value, 10) || 1,
+              );
+              updatePhaseBudgetValidation();
+            }
+          });
+
+        // Save Action (Directly updates entire Action: Past & Future)
+        document
+          .getElementById("action-form")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            const editId = document.getElementById("action-edit-id").value;
+            const name = document
+              .getElementById("action-name-input")
+              .value.trim();
+            const startsOn =
+              document.getElementById("action-starts-on").value ||
+              state.selectedDateKey;
+
+            if (!name) return;
+            const dup = state.actions.find(
+              (a) =>
+                a.id !== editId && a.name.toLowerCase() === name.toLowerCase(),
+            );
+            if (dup) {
+              showToast("An Action with this name already exists.");
+              return;
+            }
+
+            if (editId) {
+              const existing = state.actions.find((a) => a.id === editId);
+              if (existing) {
+                existing.name = name;
+                existing.color = selectedModalColor;
+                existing.startsOn = startsOn;
+                existing.slots = JSON.parse(JSON.stringify(modalDraftSlots));
+                existing.phases = JSON.parse(JSON.stringify(modalDraftPhases));
+              }
+              showToast(`Updated "${name}" across schedule`);
+            } else {
+              const now = Date.now();
+              state.actions.push({
+                id: "act_" + now,
+                name,
+                color: selectedModalColor,
+                startsOn,
+                slots: JSON.parse(JSON.stringify(modalDraftSlots)),
+                phases: JSON.parse(JSON.stringify(modalDraftPhases)),
+                activeIntervals: [{ startMs: 0, endMs: null }],
+                createdAt: now,
+              });
+              showToast(`Created Action "${name}"`);
+            }
+
+            saveState();
+            document.getElementById("action-modal").classList.add("hidden");
+            renderAll();
+          });
+
+        // Pause / Delete Action Modal
+        let pendingDeleteActionId = null;
+        window.openDeleteActionModal = function (actionId) {
+          const act = state.actions.find((a) => a.id === actionId);
+          if (!act) return;
+          pendingDeleteActionId = actionId;
+          document.getElementById("delete-target-name").textContent = act.name;
+          const confirmInp = document.getElementById("delete-confirm-input");
+          const hardDelBtn = document.getElementById("confirm-hard-delete-btn");
+          confirmInp.value = "";
+          hardDelBtn.disabled = true;
+
+          confirmInp.oninput = () => {
+            hardDelBtn.disabled = confirmInp.value.trim() !== act.name;
+          };
+
+          document
+            .getElementById("delete-action-modal")
+            .classList.remove("hidden");
+          lucide.createIcons();
+        };
+
+        document
+          .getElementById("close-delete-modal-btn")
+          .addEventListener("click", () => {
+            document
+              .getElementById("delete-action-modal")
+              .classList.add("hidden");
+          });
+
+        document
+          .getElementById("confirm-pause-action-btn")
+          .addEventListener("click", () => {
+            const act = state.actions.find(
+              (a) => a.id === pendingDeleteActionId,
+            );
+            if (act) {
+              if (!act.activeIntervals || act.activeIntervals.length === 0) {
+                act.activeIntervals = [{ startMs: 0, endMs: Date.now() }];
+              } else {
+                const last =
+                  act.activeIntervals[act.activeIntervals.length - 1];
+                if (last.endMs === null) last.endMs = Date.now();
+              }
+              saveState();
+              renderAll();
+              showToast(
+                `Stopped "${act.name}" from now on (history preserved)`,
+              );
+            }
+            document
+              .getElementById("delete-action-modal")
+              .classList.add("hidden");
+          });
+
+        document
+          .getElementById("confirm-hard-delete-btn")
+          .addEventListener("click", () => {
+            if (!pendingDeleteActionId) return;
+            state.actions = state.actions.filter(
+              (a) => a.id !== pendingDeleteActionId,
+            );
+            state.sessions = state.sessions.filter(
+              (s) => s.actionId !== pendingDeleteActionId,
+            );
+            saveState();
+            renderAll();
+            document
+              .getElementById("delete-action-modal")
+              .classList.add("hidden");
+            showToast("Permanently deleted Action and its sessions");
+          });
+
+        // Manual / Edit Session Modal Events
+        document
+          .getElementById("add-manual-session-btn")
+          .addEventListener("click", () => openSessionModal(null));
+        document
+          .getElementById("close-session-modal-btn")
+          .addEventListener("click", () =>
+            document.getElementById("session-modal").classList.add("hidden"),
+          );
+        document
+          .getElementById("cancel-session-modal-btn")
+          .addEventListener("click", () =>
+            document.getElementById("session-modal").classList.add("hidden"),
+          );
+
+        document.querySelectorAll(".sess-dur-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dur = parseInt(btn.dataset.sessDur, 10);
+            document.getElementById("session-custom-duration").value = dur;
+            const st = sessionStartPicker.getMinutes();
+            sessionEndPicker.setMinutes(Math.min(1440, st + dur));
+          });
+        });
+
+        document
+          .getElementById("session-custom-duration")
+          .addEventListener("input", (e) => {
+            const dur = Math.min(
+              1440,
+              Math.max(1, parseInt(e.target.value, 10) || 1),
+            );
+            const st = sessionStartPicker.getMinutes();
+            sessionEndPicker.setMinutes(Math.min(1440, st + dur));
+          });
+
+        document
+          .getElementById("modal-delete-session-btn")
+          .addEventListener("click", () => {
+            const editId = document.getElementById("session-edit-id").value;
+            if (!editId) return;
+            state.sessions = state.sessions.filter((s) => s.id !== editId);
+            saveState();
+            document.getElementById("session-modal").classList.add("hidden");
+            renderAll();
+            showToast("Session deleted");
+          });
+
+        document
+          .getElementById("session-form")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            const editId = document.getElementById("session-edit-id").value;
+            const actionId = document.getElementById(
+              "session-action-select",
+            ).value;
+            const action = state.actions.find((a) => a.id === actionId);
+            if (!action) return;
+
+            const stMin = sessionStartPicker.getMinutes();
+            let enMin = sessionEndPicker.getMinutes();
+            if (enMin === 0) enMin = 1440;
+            if (enMin <= stMin) {
+              showToast("End time must be after Start time.");
+              return;
+            }
+
+            const dayBase = parseDateKey(state.selectedDateKey).getTime();
+            const startAt = dayBase + stMin * 60000;
+            const endAt = dayBase + enMin * 60000;
+
+            if (editId) {
+              const sess = state.sessions.find((s) => s.id === editId);
+              if (sess) {
+                sess.actionId = action.id;
+                sess.actionName = action.name;
+                sess.color = action.color;
+                sess.startAt = startAt;
+                sess.endAt = endAt;
+              }
+              showToast("Session updated");
+            } else {
+              state.sessions.push({
+                id: "sess_" + Date.now(),
+                actionId: action.id,
+                actionName: action.name,
+                color: action.color,
+                startAt,
+                endAt,
+                dateKey: state.selectedDateKey,
+                source: "manual",
+              });
+              showToast("Session added");
+            }
+
+            saveState();
+            document.getElementById("session-modal").classList.add("hidden");
+            renderAll();
+          });
+
+        // Analytics Dashboard Modal
+        document
+          .getElementById("open-dashboard-btn")
+          .addEventListener("click", () => {
+            renderAnalyticsDashboard();
+            document
+              .getElementById("dashboard-modal")
+              .classList.remove("hidden");
+            lucide.createIcons();
+          });
+        document
+          .getElementById("close-dashboard-btn")
+          .addEventListener("click", () => {
+            document.getElementById("dashboard-modal").classList.add("hidden");
+          });
+        document.querySelectorAll(".dash-range-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.dashboardRangeDays = parseInt(btn.dataset.dashRange, 10);
+            document.querySelectorAll(".dash-range-btn").forEach((b) => {
+              b.className =
+                b === btn
+                  ? "dash-range-btn px-3 py-1 text-xs font-medium rounded-lg bg-[#E84A43] text-white"
+                  : "dash-range-btn px-3 py-1 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200";
+            });
+            renderAnalyticsDashboard();
+          });
+        });
+
+        // Mobile Tab Switching
+        document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tab = btn.dataset.mobileTab;
+            document.querySelectorAll(".mobile-tab-btn").forEach((b) => {
+              b.classList.toggle("text-[#E84A43]", b === btn);
+              b.classList.toggle("text-stone-400", b !== btn);
+            });
+            document
+              .getElementById("col-focus")
+              .classList.toggle("hidden", tab !== "focus");
+            document
+              .getElementById("col-timeline")
+              .classList.toggle("hidden", tab !== "timeline");
+            document
+              .getElementById("col-actions")
+              .classList.toggle("hidden", tab !== "actions");
+          });
+        });
+      }
+
+      function scrollToCurrentTime() {
+        const container = document.getElementById("timeline-scroll-container");
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        container.scrollTop = Math.max(
+          0,
+          mins * state.pxPerMin - container.clientHeight / 2,
+        );
+      }
+
+      // =========================================================================
+      // 13. FIREBASE AUTH GATE & BOOTSTRAP
+      // =========================================================================
+      function initFirebaseAuthGate() {
+        const authScreen = document.getElementById("auth-screen");
+        const errBox = document.getElementById("auth-error-msg");
+        const infoBox = document.getElementById("auth-info-msg");
+        let mode = "login";
+
+        const setAuthMode = (m) => {
+          mode = m;
+          errBox.classList.add("hidden");
+          infoBox.classList.add("hidden");
+          document
+            .getElementById("auth-name-wrap")
+            .classList.toggle("hidden", m === "login");
+          document
+            .getElementById("auth-forgot-btn")
+            .classList.toggle("hidden", m !== "login");
+          document.getElementById("auth-submit-btn").textContent =
+            m === "login" ? "Sign In" : "Create Account";
+          document.getElementById("auth-tab-login").className =
+            m === "login"
+              ? "py-2 text-xs font-semibold rounded-lg bg-[#363231] text-stone-100 transition"
+              : "py-2 text-xs font-semibold rounded-lg text-stone-400 hover:text-stone-200 transition";
+          document.getElementById("auth-tab-signup").className =
+            m === "signup"
+              ? "py-2 text-xs font-semibold rounded-lg bg-[#363231] text-stone-100 transition"
+              : "py-2 text-xs font-semibold rounded-lg text-stone-400 hover:text-stone-200 transition";
+        };
+
+        document
+          .getElementById("auth-tab-login")
+          .addEventListener("click", () => setAuthMode("login"));
+        document
+          .getElementById("auth-tab-signup")
+          .addEventListener("click", () => setAuthMode("signup"));
+
+        document
+          .getElementById("auth-form")
+          .addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errBox.classList.add("hidden");
+            if (!fbAuth) return;
+            const email = document.getElementById("auth-email").value.trim();
+            const pass = document.getElementById("auth-password").value;
+            const name = document.getElementById("auth-name").value.trim();
+            try {
+              if (mode === "login") {
+                await signInWithEmailAndPassword(fbAuth, email, pass);
+              } else {
+                const cred = await createUserWithEmailAndPassword(
+                  fbAuth,
+                  email,
+                  pass,
+                );
+                if (name) await updateProfile(cred.user, { displayName: name });
+              }
+            } catch (err) {
+              errBox.textContent = err.message.replace("Firebase: ", "");
+              errBox.classList.remove("hidden");
+            }
+          });
+
+        document
+          .getElementById("auth-google-btn")
+          .addEventListener("click", async () => {
+            if (!fbAuth) return;
+            try {
+              await signInWithPopup(fbAuth, new GoogleAuthProvider());
+            } catch (err) {
+              errBox.textContent = err.message.replace("Firebase: ", "");
+              errBox.classList.remove("hidden");
+            }
+          });
+
+        document
+          .getElementById("auth-forgot-btn")
+          .addEventListener("click", async () => {
+            const email = document.getElementById("auth-email").value.trim();
+            if (!email || !fbAuth) {
+              errBox.textContent = "Enter your email first.";
+              errBox.classList.remove("hidden");
+              return;
+            }
+            try {
+              await sendPasswordResetEmail(fbAuth, email);
+              infoBox.textContent = "Password reset email sent.";
+              infoBox.classList.remove("hidden");
+            } catch (err) {
+              errBox.textContent = err.message.replace("Firebase: ", "");
+              errBox.classList.remove("hidden");
+            }
+          });
+
+        document
+          .getElementById("auth-local-demo-btn")
+          .addEventListener("click", () => {
+            authScreen.classList.add("hidden");
+          });
+
+        document
+          .getElementById("logout-btn")
+          .addEventListener("click", async () => {
+            if (unsubCloudDoc) unsubCloudDoc();
+            currentUid = null;
+            if (fbAuth) await signOut(fbAuth);
+            authScreen.classList.remove("hidden");
+          });
+
+        if (fbAuth) {
+          onAuthStateChanged(fbAuth, (user) => {
+            if (user) {
+              currentUid = user.uid;
+              authScreen.classList.add("hidden");
+              document.getElementById("logout-btn").classList.remove("hidden");
+              document.getElementById("user-badge").classList.remove("hidden");
+              const displayName =
+                user.displayName || user.email?.split("@")[0] || "User";
+              document.getElementById("user-display-name").textContent =
+                displayName;
+              document.getElementById("user-initials").textContent = displayName
+                .charAt(0)
+                .toUpperCase();
+
+              if (unsubCloudDoc) unsubCloudDoc();
+              unsubCloudDoc = onSnapshot(
+                doc(fbDb, "users", user.uid, "meta", "workspace"),
+                (snap) => {
+                  if (snap.exists()) {
+                    const data = snap.data();
+                    if (Array.isArray(data.actions))
+                      state.actions = data.actions;
+                    if (Array.isArray(data.sessions))
+                      state.sessions = data.sessions;
+                    if (typeof data.completionThreshold === "number") {
+                      state.completionThreshold = data.completionThreshold;
+                      document.getElementById(
+                        "completion-threshold-input",
+                      ).value = data.completionThreshold;
+                    }
+                    renderAll();
+                  } else {
+                    saveState();
+                  }
+                },
+              );
+            } else {
+              currentUid = null;
+              authScreen.classList.remove("hidden");
+            }
+          });
+        } else {
+          authScreen.classList.remove("hidden");
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadState();
+        document.getElementById("completion-threshold-input").value =
+          state.completionThreshold;
+        buildDialTicks();
+        setupTimelineInteractions();
+        bindAllEvents();
+        renderAll();
+        scrollToCurrentTime();
+        initFirebaseAuthGate();
+        lucide.createIcons();
+      });
+    </script>
+  </body>
+</html>
