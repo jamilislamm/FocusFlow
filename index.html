@@ -133,6 +133,17 @@
           <span>Dashboard</span>
         </button>
         <div
+          id="cloud-sync-status"
+          class="flex items-center gap-1.5 text-[10px] sm:text-xs text-stone-400 px-2 py-1 rounded-full bg-[#2B2726] border border-white/5"
+          title="Cloud sync status"
+        >
+          <span
+            id="cloud-sync-dot"
+            class="w-2 h-2 rounded-full bg-stone-500"
+          ></span>
+          <span id="cloud-sync-text">Not connected</span>
+        </div>
+        <div
           id="user-badge"
           class="hidden sm:flex items-center gap-1.5 bg-[#2B2726] px-2.5 py-1 rounded-full border border-white/5"
         >
@@ -1278,6 +1289,46 @@
         fbDb = null,
         currentUid = null,
         unsubCloudDoc = null;
+
+      // CLOUD SYNC STATUS
+      let syncWriteVersion = 0;
+
+      function setCloudSyncStatus(status, message) {
+        const dot = document.getElementById("cloud-sync-dot");
+        const text = document.getElementById("cloud-sync-text");
+
+        if (!dot || !text) return;
+
+        const statuses = {
+          loading: ["bg-blue-400", "Loading..."],
+          saving: ["bg-amber-400", "Saving..."],
+          synced: ["bg-emerald-400", "Synced"],
+          error: ["bg-red-500", "Sync failed"],
+          loadError: ["bg-red-500", "Load failed"],
+          offline: ["bg-orange-400", "Offline"],
+          local: ["bg-stone-500", "Local only"],
+          disconnected: ["bg-stone-500", "Not connected"],
+        };
+
+        const selected = statuses[status] || statuses.disconnected;
+
+        dot.className = `w-2 h-2 rounded-full ${selected[0]}`;
+        text.textContent = message || selected[1];
+        text.title = message || selected[1];
+      }
+
+      window.addEventListener("online", () => {
+        if (currentUid) {
+          setCloudSyncStatus("loading", "Reconnecting...");
+          saveState();
+        } else {
+          setCloudSyncStatus("local");
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        setCloudSyncStatus("offline");
+      });
       try {
         if (window.location.protocol !== "file:") {
           const fbApp = initializeApp(firebaseConfig);
@@ -1406,16 +1457,50 @@
           pxPerMin: state.pxPerMin,
           updatedAt: Date.now(),
         };
+
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (e) {
           console.error("Failed to save state:", e);
         }
-        if (fbDb && currentUid) {
-          setDoc(doc(fbDb, "users", currentUid, "meta", "workspace"), payload, {
-            merge: true,
-          }).catch((err) => console.error("Firestore sync error:", err));
+
+        if (!fbDb) {
+          setCloudSyncStatus("disconnected");
+          return;
         }
+
+        if (!currentUid) {
+          setCloudSyncStatus("local");
+          return;
+        }
+
+        if (!navigator.onLine) {
+          setCloudSyncStatus("offline");
+          return;
+        }
+
+        const writeVersion = ++syncWriteVersion;
+
+        setCloudSyncStatus("saving");
+
+        setDoc(doc(fbDb, "users", currentUid, "meta", "workspace"), payload, {
+          merge: true,
+        })
+          .then(() => {
+            if (writeVersion !== syncWriteVersion) return;
+
+            setCloudSyncStatus("synced");
+          })
+          .catch((err) => {
+            console.error("Firestore sync error:", err);
+
+            if (writeVersion !== syncWriteVersion) return;
+
+            setCloudSyncStatus(
+              "error",
+              `Sync failed: ${err.code || err.message}`,
+            );
+          });
       }
 
       // =========================================================================
@@ -4292,25 +4377,72 @@
                 .toUpperCase();
 
               if (unsubCloudDoc) unsubCloudDoc();
+              setCloudSyncStatus("loading");
+
               unsubCloudDoc = onSnapshot(
                 doc(fbDb, "users", user.uid, "meta", "workspace"),
+                { includeMetadataChanges: true },
                 (snap) => {
                   if (snap.exists()) {
                     const data = snap.data();
-                    if (Array.isArray(data.actions))
+
+                    if (Array.isArray(data.actions)) {
                       state.actions = data.actions;
-                    if (Array.isArray(data.sessions))
+                    }
+
+                    if (Array.isArray(data.sessions)) {
                       state.sessions = data.sessions;
+                    }
+
                     if (typeof data.completionThreshold === "number") {
                       state.completionThreshold = data.completionThreshold;
                       document.getElementById(
                         "completion-threshold-input",
                       ).value = data.completionThreshold;
                     }
+
+                    if (typeof data.pxPerMin === "number") {
+                      state.pxPerMin = Math.min(
+                        10,
+                        Math.max(0.4, data.pxPerMin),
+                      );
+                    }
+
+                    try {
+                      localStorage.setItem(
+                        STORAGE_KEY,
+                        JSON.stringify({
+                          actions: state.actions,
+                          sessions: state.sessions,
+                          completionThreshold: state.completionThreshold,
+                          pxPerMin: state.pxPerMin,
+                          updatedAt: Date.now(),
+                        }),
+                      );
+                    } catch (e) {
+                      console.error("Local backup error:", e);
+                    }
+
                     renderAll();
+
+                    if (snap.metadata.hasPendingWrites) {
+                      setCloudSyncStatus("saving");
+                    } else if (snap.metadata.fromCache) {
+                      setCloudSyncStatus("loading", "Loading from cache...");
+                    } else {
+                      setCloudSyncStatus("synced");
+                    }
                   } else {
                     saveState();
                   }
+                },
+                (error) => {
+                  console.error("Firestore load error:", error);
+
+                  setCloudSyncStatus(
+                    "loadError",
+                    `Load failed: ${error.code || error.message}`,
+                  );
                 },
               );
             } else {
