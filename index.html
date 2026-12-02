@@ -2077,14 +2077,8 @@
 
             const tip = ensureFloatingPreview();
             if (resizeDir) {
-              const diffStart = newStart - origStartMin;
-              const diffEnd = newEnd - origEndMin;
-              const deltaVal = resizeDir === "top" ? -diffStart : diffEnd;
-              const deltaLabel =
-                deltaVal === 0
-                  ? "0m"
-                  : `${deltaVal > 0 ? "+" : ""}${deltaVal}m`;
-              tip.textContent = `${fmt12(newStart)} – ${fmt12(newEnd)} (${deltaLabel})`;
+              const totalDurLabel = formatDuration(newEnd - newStart);
+              tip.textContent = `${fmt12(newStart)} – ${fmt12(newEnd)} (${totalDurLabel})`;
             } else {
               tip.textContent = `${fmt12(newStart)} – ${fmt12(newEnd)}`;
             }
