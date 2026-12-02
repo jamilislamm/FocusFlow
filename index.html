@@ -702,9 +702,18 @@
           <div
             class="grid grid-cols-2 gap-2 max-w-2xl mx-auto mt-2.5 pt-2 border-t border-white/5 text-[11px] font-medium text-stone-400"
           >
-            <div class="flex items-center justify-center gap-1.5 pl-10">
-              <span class="w-2 h-2 rounded-sm bg-stone-500"></span>
-              <span>PLANNED (Read-only)</span>
+            <div class="flex items-center justify-between pl-12 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-sm bg-stone-500"></span>
+                <span>PLANNED</span>
+              </div>
+              <button
+                id="add-planned-schedule-btn"
+                title="Schedule an Action on this day's Planned timeline"
+                class="text-[11px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-stone-200 font-semibold transition flex items-center gap-1"
+              >
+                <i data-lucide="plus" class="w-3 h-3"></i> Plan
+              </button>
             </div>
             <div class="flex items-center justify-between px-2">
               <div class="flex items-center gap-1.5">
@@ -1294,6 +1303,139 @@
       </button>
     </div>
 
+    <!-- MODAL: SCHEDULE ACTION INTO PLANNED TIMELINE -->
+    <div
+      id="planned-schedule-modal"
+      class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-[#292524] border border-white/15 rounded-2xl w-full max-w-md p-5 shadow-2xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-stone-100">
+              Add to Planned Timeline
+            </h3>
+            <p
+              id="planned-modal-date-label"
+              class="text-[11px] text-stone-400 mt-0.5"
+            ></p>
+          </div>
+          <button
+            type="button"
+            id="close-planned-modal-btn"
+            class="text-stone-400 hover:text-stone-200"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="planned-schedule-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-stone-300 mb-1"
+              >Select Action *</label
+            >
+            <select
+              id="planned-action-select"
+              required
+              class="w-full bg-[#1F1C1B] text-xs text-stone-100 px-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#E84A43]"
+            ></select>
+          </div>
+
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#211E1D] p-3 rounded-xl border border-white/5"
+          >
+            <div>
+              <label class="block text-[11px] font-medium text-stone-400 mb-1"
+                >Start Time</label
+              >
+              <div id="planned-start-picker"></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-stone-400 mb-1"
+                >End Time</label
+              >
+              <div id="planned-end-picker"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-stone-400 mb-1.5"
+              >Duration (Auto-adjusts End Time)</label
+            >
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-plan-dur="15"
+                class="plan-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                15m
+              </button>
+              <button
+                type="button"
+                data-plan-dur="30"
+                class="plan-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                30m
+              </button>
+              <button
+                type="button"
+                data-plan-dur="45"
+                class="plan-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                45m
+              </button>
+              <button
+                type="button"
+                data-plan-dur="60"
+                class="plan-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                60m
+              </button>
+              <button
+                type="button"
+                data-plan-dur="90"
+                class="plan-dur-btn text-xs px-2.5 py-1 rounded-lg bg-[#342F2E] hover:bg-[#423C3B] text-stone-200"
+              >
+                90m
+              </button>
+              <div
+                class="flex items-center gap-1 ml-auto bg-[#1F1C1B] px-2 py-1 rounded-lg border border-white/10"
+              >
+                <input
+                  id="planned-custom-duration"
+                  type="number"
+                  min="1"
+                  max="1440"
+                  value="30"
+                  class="w-12 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none"
+                />
+                <span class="text-[11px] text-stone-400">min</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex items-center justify-end gap-2 pt-2 border-t border-white/10"
+          >
+            <button
+              type="button"
+              id="cancel-planned-modal-btn"
+              class="px-3.5 py-2 text-xs text-stone-400 hover:text-stone-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 text-xs font-semibold bg-[#E84A43] hover:bg-[#d63e37] text-white rounded-xl"
+            >
+              Save to Planned
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- TOAST NOTIFICATION -->
     <div
       id="toast-box"
@@ -1582,10 +1724,26 @@
           const dow = parseDateKey(dateKey).getDay();
           return Array.isArray(repeat.days) && repeat.days.includes(dow);
         }
-        if (repeat.type === "once") {
-          return repeat.date === dateKey;
-        }
         return false;
+      }
+
+      function normalizeSlotRange(startMin, endMin) {
+        const s = ((startMin % 1440) + 1440) % 1440;
+        let e = endMin;
+        if (e === 1440 || e === 0) e = 1440;
+        else e = ((e % 1440) + 1440) % 1440;
+        const crossesMidnight = e <= s;
+        const effectiveEndMin = crossesMidnight ? 1440 : e;
+        const fullDurationMin = crossesMidnight
+          ? 1440 - s + (e === 1440 ? 0 : e)
+          : e - s;
+        return {
+          startMin: s,
+          endMin: e,
+          effectiveEndMin,
+          fullDurationMin,
+          crossesMidnight,
+        };
       }
 
       function occurrencesFor(dateKey) {
@@ -1595,49 +1753,97 @@
         const prevDayStartMs = parseDateKey(prevDateKey).getTime();
 
         for (const action of state.actions) {
-          for (const slot of action.slots) {
-            const crossesMidnight = slot.endMin <= slot.startMin;
+          // 1. Recurring slots (daily / weekdays)
+          for (const slot of action.slots || []) {
+            if (!slot.repeat || !slot.repeat.type) continue;
+            const range = normalizeSlotRange(slot.startMin, slot.endMin);
 
-            // 1. Occurrences starting on dateKey
             if (
               dateKey >= action.startsOn &&
               matchesRepeat(slot.repeat, dateKey)
             ) {
-              const occStartMs = dayStartMs + slot.startMin * 60000;
+              const occStartMs = dayStartMs + range.startMin * 60000;
               if (isTimestampInActiveIntervals(action, occStartMs)) {
                 results.push({
                   actionId: action.id,
                   actionName: action.name,
                   color: action.color,
                   slotId: slot.id,
-                  startMin: slot.startMin,
-                  endMin: crossesMidnight ? 1440 : slot.endMin,
-                  fullDurationMin: crossesMidnight
-                    ? 1440 - slot.startMin + slot.endMin
-                    : slot.endMin - slot.startMin,
+                  scheduleType: "recurring",
+                  startMin: range.startMin,
+                  endMin: range.effectiveEndMin,
+                  fullDurationMin: Math.max(1, range.fullDurationMin),
                   isContinuation: false,
-                  crossesMidnight,
+                  crossesMidnight: range.crossesMidnight,
                 });
               }
             }
 
-            // 2. Continuation part from yesterday if slot crossed midnight
             if (
-              crossesMidnight &&
-              slot.endMin > 0 &&
+              range.crossesMidnight &&
+              range.endMin > 0 &&
               prevDateKey >= action.startsOn &&
               matchesRepeat(slot.repeat, prevDateKey)
             ) {
-              const prevOccStartMs = prevDayStartMs + slot.startMin * 60000;
+              const prevOccStartMs = prevDayStartMs + range.startMin * 60000;
               if (isTimestampInActiveIntervals(action, prevOccStartMs)) {
                 results.push({
                   actionId: action.id,
                   actionName: action.name,
                   color: action.color,
                   slotId: slot.id,
+                  scheduleType: "recurring",
                   startMin: 0,
-                  endMin: slot.endMin,
-                  fullDurationMin: 1440 - slot.startMin + slot.endMin,
+                  endMin: range.endMin,
+                  fullDurationMin: Math.max(1, range.fullDurationMin),
+                  isContinuation: true,
+                  crossesMidnight: true,
+                });
+              }
+            }
+          }
+
+          // 2. Flexible scheduled entries on specific dates (history preserved)
+          const flexList = Array.isArray(action.flexibleSchedules)
+            ? action.flexibleSchedules
+            : [];
+          for (const flex of flexList) {
+            const range = normalizeSlotRange(flex.startMin, flex.endMin);
+
+            if (flex.dateKey === dateKey) {
+              const occStartMs = dayStartMs + range.startMin * 60000;
+              if (isTimestampInActiveIntervals(action, occStartMs)) {
+                results.push({
+                  actionId: action.id,
+                  actionName: action.name,
+                  color: action.color,
+                  slotId: flex.id,
+                  scheduleType: "flexible",
+                  startMin: range.startMin,
+                  endMin: range.effectiveEndMin,
+                  fullDurationMin: Math.max(1, range.fullDurationMin),
+                  isContinuation: false,
+                  crossesMidnight: range.crossesMidnight,
+                });
+              }
+            }
+
+            if (
+              range.crossesMidnight &&
+              range.endMin > 0 &&
+              flex.dateKey === prevDateKey
+            ) {
+              const prevOccStartMs = prevDayStartMs + range.startMin * 60000;
+              if (isTimestampInActiveIntervals(action, prevOccStartMs)) {
+                results.push({
+                  actionId: action.id,
+                  actionName: action.name,
+                  color: action.color,
+                  slotId: flex.id,
+                  scheduleType: "flexible",
+                  startMin: 0,
+                  endMin: range.endMin,
+                  fullDurationMin: Math.max(1, range.fullDurationMin),
                   isContinuation: true,
                   crossesMidnight: true,
                 });
@@ -2189,6 +2395,77 @@
           card.addEventListener("pointerup", onPointerUp);
         });
 
+        // Planned Timeline Double-Click + Drag to select time range & schedule Action
+        plannedLayer.addEventListener("dblclick", (e) => {
+          if (e.button !== 0 || e.target.closest(".planned-block-card")) return;
+          e.preventDefault();
+
+          const layerRect = plannedLayer.getBoundingClientRect();
+          const anchorMin = Math.max(
+            0,
+            Math.min(
+              1439,
+              Math.round((e.clientY - layerRect.top) / state.pxPerMin),
+            ),
+          );
+          let curMin = Math.min(1440, anchorMin + 30);
+
+          const selBox = document.createElement("div");
+          selBox.className =
+            "fixed z-50 pointer-events-none rounded-lg bg-[#E84A43]/25 border border-[#E84A43] text-[10px] font-mono-num text-white px-2 py-0.5 shadow-lg";
+          document.body.appendChild(selBox);
+
+          function updateDragBox(clientX, clientY) {
+            const rawMin = Math.max(
+              0,
+              Math.min(
+                1440,
+                Math.round((clientY - layerRect.top) / state.pxPerMin),
+              ),
+            );
+            const startM = Math.min(anchorMin, rawMin);
+            const endM = Math.max(startM + 15, Math.max(anchorMin, rawMin));
+            curMin = Math.min(1440, endM);
+
+            const topPx = layerRect.top + startM * state.pxPerMin;
+            const hPx = Math.max(18, (curMin - startM) * state.pxPerMin);
+            selBox.style.left = `${layerRect.left + 2}px`;
+            selBox.style.width = `${Math.max(90, layerRect.width - 4)}px`;
+            selBox.style.top = `${topPx}px`;
+            selBox.style.height = `${hPx}px`;
+            selBox.textContent = `${fmt12(startM)} – ${fmt12(curMin)} (${curMin - startM}m)`;
+          }
+
+          updateDragBox(e.clientX, e.clientY);
+
+          function onMove(ev) {
+            updateDragBox(ev.clientX, ev.clientY);
+          }
+
+          function onUp(ev) {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            selBox.remove();
+
+            const rawMin = Math.max(
+              0,
+              Math.min(
+                1440,
+                Math.round((ev.clientY - layerRect.top) / state.pxPerMin),
+              ),
+            );
+            const finalStart = Math.min(anchorMin, rawMin);
+            const finalEnd = Math.min(
+              1440,
+              Math.max(finalStart + 15, Math.max(anchorMin, rawMin)),
+            );
+            openPlannedScheduleModal(finalStart, finalEnd);
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+
         // Planned Block Drag-to-Actual (Creates Session at Planned Time)
         plannedLayer.addEventListener("pointerdown", (e) => {
           if (e.button !== 0 || e.target.closest("button")) return;
@@ -2257,6 +2534,70 @@
         showToast(
           `Logged "${action.name}" (${fmt12(startMin)} – ${fmt12(endMin)})`,
         );
+      }
+
+      // =========================================================================
+      // 5B. PLANNED SCHEDULE MODAL (Add Flexible Schedule to Selected Date)
+      // =========================================================================
+      let plannedStartPicker = null;
+      let plannedEndPicker = null;
+
+      function openPlannedScheduleModal(
+        defaultStartMin = null,
+        defaultEndMin = null,
+      ) {
+        if (state.actions.length === 0) {
+          showToast("Create an Action first using + New Action.");
+          return;
+        }
+        const modal = document.getElementById("planned-schedule-modal");
+        const sel = document.getElementById("planned-action-select");
+        const durInp = document.getElementById("planned-custom-duration");
+        document.getElementById("planned-modal-date-label").textContent =
+          `Target Date: ${formatFullDateTitle(state.selectedDateKey)}`;
+
+        const activeActions = state.actions.filter(
+          (a) => !isActionPausedNow(a),
+        );
+        sel.innerHTML = buildGroupedActionOptions(
+          activeActions.length > 0 ? activeActions : state.actions,
+          "",
+          "Choose Action to schedule...",
+        );
+
+        const now = new Date();
+        const startMin =
+          typeof defaultStartMin === "number"
+            ? defaultStartMin
+            : now.getHours() * 60 + now.getMinutes();
+        const endMin =
+          typeof defaultEndMin === "number"
+            ? defaultEndMin
+            : Math.min(1440, startMin + 30);
+        const dur = Math.max(1, endMin - startMin);
+        durInp.value = dur;
+
+        plannedStartPicker = createTypedTimePicker(
+          document.getElementById("planned-start-picker"),
+          startMin,
+          (newStart) => {
+            const d = Math.max(1, parseInt(durInp.value, 10) || 30);
+            plannedEndPicker.setMinutes(Math.min(1440, newStart + d));
+          },
+        );
+
+        plannedEndPicker = createTypedTimePicker(
+          document.getElementById("planned-end-picker"),
+          endMin,
+          (newEnd) => {
+            const st = plannedStartPicker.getMinutes();
+            const actEnd = newEnd === 0 ? 1440 : newEnd;
+            durInp.value = Math.max(1, actEnd - st);
+          },
+        );
+
+        modal.classList.remove("hidden");
+        lucide.createIcons();
       }
 
       // =========================================================================
@@ -2410,19 +2751,42 @@
         showToast(`Loaded "${action.name}" — ready to start`);
       }
 
+      function hasRecurringSchedule(action) {
+        return (
+          Array.isArray(action.slots) &&
+          action.slots.some(
+            (s) =>
+              s.repeat &&
+              (s.repeat.type === "daily" || s.repeat.type === "weekdays"),
+          )
+        );
+      }
+
+      function buildGroupedActionOptions(
+        actions,
+        selectedId = "",
+        placeholder = "Select an Action...",
+      ) {
+        let html = `<option value="">${placeholder}</option>`;
+        html += actions
+          .map(
+            (a) =>
+              `<option value="${a.id}" ${a.id === selectedId ? "selected" : ""}>${a.name}</option>`,
+          )
+          .join("");
+        return html;
+      }
+
       function renderFocusPanel() {
         const select = document.getElementById("focus-action-select");
         const activeActions = state.actions.filter(
           (a) => !isActionPausedNow(a),
         );
-        select.innerHTML =
-          `<option value="">Select an Action to focus...</option>` +
-          activeActions
-            .map(
-              (a) =>
-                `<option value="${a.id}" ${a.id === state.timer.actionId ? "selected" : ""}>${a.name}</option>`,
-            )
-            .join("");
+        select.innerHTML = buildGroupedActionOptions(
+          activeActions,
+          state.timer.actionId,
+          "Select an Action to focus...",
+        );
 
         const selectedAction = state.actions.find(
           (a) => a.id === state.timer.actionId,
@@ -2943,33 +3307,49 @@
           return;
         }
 
-        // ALL ACTIONS TAB: Grouped by Recurring (Daily/Weekdays), One-Time (Once), and Paused
+        // ALL ACTIONS TAB: Clean unified list without legacy once/group splits
         thresholdBar.classList.add("hidden");
-        const activeList = state.actions.filter((a) => !isActionPausedNow(a));
-        const pausedList = state.actions.filter((a) => isActionPausedNow(a));
 
-        const recurringActions = activeList.filter((a) =>
-          a.slots.some(
-            (s) => s.repeat.type === "daily" || s.repeat.type === "weekdays",
-          ),
-        );
-        const onceActions = activeList.filter(
-          (a) =>
-            !a.slots.some(
-              (s) => s.repeat.type === "daily" || s.repeat.type === "weekdays",
-            ),
-        );
+        function summarizeUnifiedAction(a) {
+          const parts = [];
+          const recSummary = summarizeActionSlots(a);
+          if (recSummary) parts.push(recSummary);
+          const flexCount = Array.isArray(a.flexibleSchedules)
+            ? a.flexibleSchedules.length
+            : 0;
+          if (flexCount > 0) {
+            parts.push(
+              `Flexible: ${flexCount} ${flexCount === 1 ? "day" : "days"} scheduled`,
+            );
+          }
+          if (parts.length === 0) {
+            parts.push("Flexible ready — schedule on any date anytime");
+          }
+          return parts.join(" · ");
+        }
 
-        function renderActionCard(a, isPaused = false) {
+        function renderActionCard(a, idx, totalCount, isPaused = false) {
           const col = ACTION_COLORS[a.color] || ACTION_COLORS.crimson;
           return `
           <div class="bg-[#2D2827] border border-white/10 rounded-xl p-3 flex items-start justify-between gap-2 ${isPaused ? "opacity-70" : ""}">
+            <div class="flex flex-col gap-0.5 shrink-0 pt-0.5">
+              <button type="button" data-move-action="${a.id}:-1" title="Move Up" ${idx === 0 ? "disabled" : ""}
+                class="w-5 h-5 rounded bg-white/5 hover:bg-white/15 text-stone-300 flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none transition">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-move-action="${a.id}:1" title="Move Down" ${idx === totalCount - 1 ? "disabled" : ""}
+                class="w-5 h-5 rounded bg-white/5 hover:bg-white/15 text-stone-300 flex items-center justify-center disabled:opacity-25 disabled:pointer-events-none transition">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${col.hex};"></span>
                 <span class="text-xs font-semibold text-stone-100 truncate">${a.name}</span>
+                ${isPaused ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-medium">Paused</span>` : ""}
               </div>
-              <p class="text-[11px] text-stone-400 mt-1 leading-snug">${summarizeActionSlots(a)}</p>
+              <p class="text-[11px] text-stone-400 mt-1 leading-snug">${summarizeUnifiedAction(a)}</p>
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
@@ -3001,33 +3381,23 @@
         `;
         }
 
-        let html = "";
-        if (recurringActions.length > 0) {
-          html += `<div class="space-y-2">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 px-1">Recurring Actions (Daily / Weekdays)</div>
-          ${recurringActions.map((a) => renderActionCard(a, false)).join("")}
-        </div>`;
-        }
-        if (onceActions.length > 0) {
-          html += `<div class="space-y-2 pt-1">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400 px-1">One-Time Actions (Once)</div>
-          ${onceActions.map((a) => renderActionCard(a, false)).join("")}
-        </div>`;
-        }
-        if (pausedList.length > 0) {
-          html += `<div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 px-1">Stopped / Paused Actions</div>
-          ${pausedList.map((a) => renderActionCard(a, true)).join("")}
-        </div>`;
-        }
-
-        container.innerHTML = html;
+        container.innerHTML = `<div class="space-y-2">${state.actions
+          .map((a, idx) =>
+            renderActionCard(
+              a,
+              idx,
+              state.actions.length,
+              isActionPausedNow(a),
+            ),
+          )
+          .join("")}</div>`;
       }
 
       // =========================================================================
       // 8. ACTION MODAL (Create / Edit Entire History, Mandatory Repeat, Duration Sync)
       // =========================================================================
       let modalDraftSlots = [];
+      let modalDraftFlexible = [];
       let modalDraftPhases = [];
       let selectedModalColor = "crimson";
 
@@ -3061,7 +3431,10 @@
           nameInput.value = action.name;
           selectedModalColor = action.color || "crimson";
           startsInput.value = action.startsOn;
-          modalDraftSlots = JSON.parse(JSON.stringify(action.slots));
+          modalDraftSlots = JSON.parse(JSON.stringify(action.slots || []));
+          modalDraftFlexible = JSON.parse(
+            JSON.stringify(action.flexibleSchedules || []),
+          );
           modalDraftPhases = JSON.parse(JSON.stringify(action.phases || []));
         } else {
           titleEl.textContent = "New Action";
@@ -3069,20 +3442,21 @@
           nameInput.value = "";
           selectedModalColor = "crimson";
           startsInput.value = state.selectedDateKey;
-          // Repeat type is intentionally null (No default selected!)
           modalDraftSlots = [
             {
               id: "slot_" + Date.now(),
               startMin: 9 * 60,
               endMin: 9 * 60 + 30,
-              repeat: { type: null, days: [], date: state.selectedDateKey },
+              repeat: { type: null, days: [] },
             },
           ];
+          modalDraftFlexible = [];
           modalDraftPhases = [];
         }
 
         renderModalColorSwatches();
         renderModalSlots();
+        renderModalFlexibleSection();
         renderModalPhases();
         modal.classList.remove("hidden");
         lucide.createIcons();
@@ -3152,11 +3526,11 @@
 
             ${crossesMidnight ? `<div class="text-[11px] text-amber-400">Ends next day (crosses midnight)</div>` : ""}
 
-            <!-- Repeat Selector (Mandatory — Nothing Selected By Default) -->
+            <!-- Repeat Selector (Optional when using Flexible dates; required if recurring) -->
             <div class="pt-1 border-t border-white/5 space-y-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[10px] font-medium ${!rType ? "text-amber-400" : "text-stone-400"} mr-1">Repeat *:</span>
-                ${["daily", "weekdays", "once"]
+                <span class="text-[10px] font-medium text-stone-400 mr-1">Repeat:</span>
+                ${["daily", "weekdays"]
                   .map(
                     (t) => `
                   <button type="button" data-slot-repeat="${idx}:${t}"
@@ -3166,6 +3540,14 @@
                 `,
                   )
                   .join("")}
+                ${
+                  rType
+                    ? `<button type="button" data-slot-repeat-clear="${idx}"
+                    class="text-[10px] px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-stone-400 hover:text-stone-200 transition">
+                    Clear Repeat
+                  </button>`
+                    : `<span class="text-[10px] text-stone-500">(Or schedule on Flexible dates below)</span>`
+                }
               </div>
 
               ${
@@ -3179,17 +3561,6 @@
                       class="w-7 h-7 rounded-lg text-xs font-semibold ${active ? "bg-[#E84A43] text-white" : "bg-[#2A2524] text-stone-400 hover:bg-white/10"}">${lbl}</button>`;
                     })
                     .join("")}
-                </div>
-              `
-                  : ""
-              }
-
-              ${
-                rType === "once"
-                  ? `
-                <div>
-                  <input type="date" value="${slot.repeat.date || state.selectedDateKey}" data-slot-once-date="${idx}"
-                    class="bg-[#181514] text-xs text-stone-100 px-2.5 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]" />
                 </div>
               `
                   : ""
@@ -3234,6 +3605,155 @@
         updatePhaseBudgetValidation();
       }
 
+      function renderModalFlexibleSection() {
+        const slotsContainer = document.getElementById(
+          "action-slots-container",
+        );
+        let flexSection = document.getElementById("action-flexible-section");
+        if (!flexSection) {
+          flexSection = document.createElement("div");
+          flexSection.id = "action-flexible-section";
+          flexSection.className =
+            "border-t border-white/10 pt-3.5 mt-3.5 space-y-2.5";
+          slotsContainer.parentElement.appendChild(flexSection);
+        }
+
+        flexSection.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <label class="text-xs font-semibold text-stone-200">Flexible Scheduled Dates</label>
+              <p class="text-[11px] text-stone-400">Add specific dates & times (keeps past dates in history).</p>
+            </div>
+            <button type="button" id="add-modal-flexible-btn"
+              class="text-xs px-2.5 py-1 rounded-lg bg-[#E84A43]/20 hover:bg-[#E84A43]/30 text-[#E84A43] flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Date
+            </button>
+          </div>
+          <div id="modal-flexible-list" class="space-y-2">
+            ${
+              modalDraftFlexible.length === 0
+                ? `<div class="text-[11px] text-stone-500 italic">No specific flexible dates added yet.</div>`
+                : modalDraftFlexible
+                    .map((item, idx) => {
+                      const dur = computeSlotDuration(item);
+                      return `
+                  <div data-flex-idx="${idx}" class="bg-[#211E1D] border border-white/10 rounded-xl p-2.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <input type="date" value="${item.dateKey || state.selectedDateKey}" data-flex-date-idx="${idx}"
+                        class="bg-[#181514] text-xs text-stone-100 px-2.5 py-1 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]" />
+                      <div class="flex items-center gap-1.5">
+                        <div class="flex-start-picker"></div>
+                        <span class="text-stone-500 text-xs">→</span>
+                        <div class="flex-end-picker"></div>
+                      </div>
+                      <button type="button" data-remove-flex="${idx}" class="text-stone-500 hover:text-red-400 p-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-stone-400">
+                      <span>Duration</span>
+                      <div class="flex items-center gap-1 bg-[#181514] px-2 py-0.5 rounded border border-white/10">
+                        <input type="number" min="1" max="1440" value="${dur}" data-flex-dur-idx="${idx}"
+                          class="flex-dur-input w-11 bg-transparent text-xs font-mono-num text-stone-100 text-center focus:outline-none" />
+                        <span class="text-[10px] text-stone-400">min</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+                    })
+                    .join("")
+            }
+          </div>
+        `;
+
+        flexSection.querySelectorAll("[data-flex-idx]").forEach((cardEl) => {
+          const idx = parseInt(cardEl.dataset.flexIdx, 10);
+          const item = modalDraftFlexible[idx];
+          const startBox = cardEl.querySelector(".flex-start-picker");
+          const endBox = cardEl.querySelector(".flex-end-picker");
+          const durInput = cardEl.querySelector(".flex-dur-input");
+          let endCtrl = null;
+
+          createTypedTimePicker(startBox, item.startMin, (newStart) => {
+            const curDur = computeSlotDuration(item);
+            item.startMin = newStart;
+            item.endMin = (newStart + curDur) % 1440;
+            if (item.endMin === 0) item.endMin = 1440;
+            if (endCtrl) endCtrl.setMinutes(item.endMin);
+          });
+
+          endCtrl = createTypedTimePicker(endBox, item.endMin, (newEnd) => {
+            item.endMin = newEnd === 0 ? 1440 : newEnd;
+            durInput.value = computeSlotDuration(item);
+          });
+        });
+
+        flexSection
+          .querySelector("#add-modal-flexible-btn")
+          ?.addEventListener("click", () => {
+            modalDraftFlexible.push({
+              id:
+                "flex_" +
+                Date.now() +
+                "_" +
+                Math.random().toString(36).slice(2, 5),
+              dateKey: state.selectedDateKey,
+              startMin: 10 * 60,
+              endMin: 10 * 60 + 30,
+            });
+            renderModalFlexibleSection();
+            updatePhaseBudgetValidation();
+            lucide.createIcons();
+          });
+
+        flexSection.querySelectorAll("[data-remove-flex]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            modalDraftFlexible.splice(parseInt(btn.dataset.removeFlex, 10), 1);
+            renderModalFlexibleSection();
+            updatePhaseBudgetValidation();
+            lucide.createIcons();
+          });
+        });
+
+        flexSection.querySelectorAll("[data-flex-date-idx]").forEach((inp) => {
+          inp.addEventListener("change", () => {
+            const idx = parseInt(inp.dataset.flexDateIdx, 10);
+            modalDraftFlexible[idx].dateKey = inp.value;
+            updatePhaseBudgetValidation();
+          });
+        });
+
+        flexSection.querySelectorAll("[data-flex-dur-idx]").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            const idx = parseInt(inp.dataset.flexDurIdx, 10);
+            const dur = Math.min(
+              1440,
+              Math.max(1, parseInt(inp.value, 10) || 1),
+            );
+            const item = modalDraftFlexible[idx];
+            item.endMin = (item.startMin + dur) % 1440;
+            if (item.endMin === 0) item.endMin = 1440;
+            const cardEl = inp.closest("[data-flex-idx]");
+            const endBox = cardEl.querySelector(".flex-end-picker");
+            const norm = ((item.endMin % 1440) + 1440) % 1440;
+            const nh24 = Math.floor(norm / 60);
+            const nmin = norm % 60;
+            let nh12 = nh24 % 12;
+            if (nh12 === 0) nh12 = 12;
+            endBox.querySelector(".tp-hour").value = String(nh12).padStart(
+              2,
+              "0",
+            );
+            endBox.querySelector(".tp-min").value = String(nmin).padStart(
+              2,
+              "0",
+            );
+            endBox.querySelector(".tp-ampm").textContent =
+              nh24 >= 12 ? "PM" : "AM";
+          });
+        });
+      }
+
       function renderModalPhases() {
         const container = document.getElementById("action-phases-container");
         if (modalDraftPhases.length === 0) {
@@ -3275,17 +3795,22 @@
           0,
         );
 
-        // Check mandatory repeat selection
-        const allRepeatsSelected = modalDraftSlots.every((s) => {
-          if (!s.repeat.type) return false;
+        const hasValidRecurringSlot = modalDraftSlots.some((s) => {
+          if (!s.repeat || !s.repeat.type) return false;
           if (
             s.repeat.type === "weekdays" &&
             (!s.repeat.days || s.repeat.days.length === 0)
           )
             return false;
-          if (s.repeat.type === "once" && !s.repeat.date) return false;
           return true;
         });
+
+        const hasValidFlexibleEntry =
+          Array.isArray(modalDraftFlexible) &&
+          modalDraftFlexible.some((f) => Boolean(f.dateKey));
+
+        const allRepeatsSelected =
+          hasValidRecurringSlot || hasValidFlexibleEntry;
 
         if (modalDraftPhases.length > 0 && totalPhaseMin > minSlotDur) {
           statusEl.innerHTML = `<span class="text-red-400 font-semibold">Total ${totalPhaseMin}m / Slot ${minSlotDur}m — Exceeds slot duration!</span>`;
@@ -3323,9 +3848,11 @@
         const durInput = document.getElementById("session-custom-duration");
         const delBtn = document.getElementById("modal-delete-session-btn");
 
-        actionSel.innerHTML = state.actions
-          .map((a) => `<option value="${a.id}">${a.name}</option>`)
-          .join("");
+        actionSel.innerHTML = buildGroupedActionOptions(
+          state.actions,
+          "",
+          "Select an Action...",
+        );
 
         let startMin = 9 * 60;
         let endMin = 9 * 60 + 30;
@@ -3480,8 +4007,9 @@
 
       function renderAnalyticsDashboard() {
         const container = document.getElementById("dashboard-content");
+        if (!container) return;
+
         const allActions = state.actions;
-        const recurringActions = allActions.filter(isRecurringAction);
         const weekStartDow = state.dashboardWeekStartDow;
 
         if (
@@ -3532,17 +4060,14 @@
           });
         }
 
-        const listTargetActions =
-          filterActionId === "ALL_ACTIONS"
-            ? recurringActions
-            : recurringActions.filter((a) => a.id === filterActionId);
-
+        // Preserve exact All Actions order for all actions in Dashboard
         const perActionMap = {};
-        for (const action of listTargetActions) {
+        for (const action of topFilterActions) {
           perActionMap[action.id] = {
             id: action.id,
             name: action.name,
             color: action.color,
+            isRecurring: isRecurringAction(action),
             plannedMin: 0,
             actualMin: 0,
             scheduledDays: 0,
@@ -3574,16 +4099,26 @@
           for (const actId of Object.keys(perActionMap)) {
             const pMin = occByAct[actId] || 0;
             const aMin = actByAct[actId] || 0;
-            perActionMap[actId].plannedMin += pMin;
-            perActionMap[actId].actualMin += aMin;
+            const item = perActionMap[actId];
+
+            // For non-recurring (Flexible) actions: count only days that have a schedule or session
+            if (!item.isRecurring && pMin === 0 && aMin === 0) continue;
+
+            item.plannedMin += pMin;
+            item.actualMin += aMin;
             if (pMin > 0) {
-              perActionMap[actId].scheduledDays++;
+              item.scheduledDays++;
               if (aMin >= pMin * (state.completionThreshold / 100)) {
-                perActionMap[actId].completedDays++;
+                item.completedDays++;
               }
+            } else if (!item.isRecurring && aMin > 0) {
+              item.scheduledDays++;
+              item.completedDays++;
             }
           }
         }
+
+        const actionList = topFilterActions.map((a) => perActionMap[a.id]);
 
         const adherencePct =
           totalPlannedMin > 0
@@ -3630,10 +4165,6 @@
                 year: "numeric",
               })}`;
 
-        const actionList = Object.values(perActionMap).sort(
-          (a, b) => b.actualMin + b.plannedMin - (a.actualMin + a.plannedMin),
-        );
-
         const weekDayOptions = [
           { val: 0, label: "Sunday" },
           { val: 1, label: "Monday" },
@@ -3674,13 +4205,11 @@
             <label for="dash-action-select" class="text-[11px] text-stone-400">Action:</label>
             <select id="dash-action-select"
               class="bg-[#1B1817] text-xs text-stone-100 px-3 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]">
-              <option value="ALL_ACTIONS" ${filterActionId === "ALL_ACTIONS" ? "selected" : ""}>All Actions</option>
-              ${recurringActions
-                .map(
-                  (a) =>
-                    `<option value="${a.id}" ${filterActionId === a.id ? "selected" : ""}>${a.name}</option>`,
-                )
-                .join("")}
+              ${buildGroupedActionOptions(
+                allActions,
+                filterActionId,
+                "All Actions",
+              )}
             </select>
           </div>
         </div>
@@ -3783,12 +4312,15 @@
           </div>
         </div>
 
-        <!-- Recurring Actions Only List (>100% Shown with White Bar) -->
+        <!-- Actions Breakdown List (Ordered by All Actions) -->
         <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-          <h3 class="text-xs font-semibold text-stone-100 mb-3">Recurring Actions (Daily / Weekdays)</h3>
+          <div class="mb-3">
+            <h3 class="text-xs font-semibold text-stone-100">Actions Breakdown</h3>
+            <p class="text-[11px] text-stone-400 mt-0.5">Ordered by your All Actions list</p>
+          </div>
           ${
             actionList.length === 0
-              ? `<p class="text-xs text-stone-500">No recurring (Daily / Weekdays) actions match this selection.</p>`
+              ? `<p class="text-xs text-stone-500">No actions available yet.</p>`
               : `
             <div class="space-y-3">
               ${actionList
@@ -4187,6 +4719,25 @@
             return;
           }
 
+          const moveActBtn = e.target.closest("[data-move-action]");
+          if (moveActBtn) {
+            const [actId, dirStr] = moveActBtn.dataset.moveAction.split(":");
+            const dir = parseInt(dirStr, 10);
+            const idx = state.actions.findIndex((a) => a.id === actId);
+            const targetIdx = idx + dir;
+            if (
+              idx !== -1 &&
+              targetIdx >= 0 &&
+              targetIdx < state.actions.length
+            ) {
+              const [moved] = state.actions.splice(idx, 1);
+              state.actions.splice(targetIdx, 0, moved);
+              saveState();
+              renderAll();
+            }
+            return;
+          }
+
           const editActBtn = e.target.closest("[data-edit-action]");
           if (editActBtn) {
             openActionModal(editActBtn.dataset.editAction);
@@ -4414,14 +4965,20 @@
               return;
             }
 
+            const repClearBtn = e.target.closest("[data-slot-repeat-clear]");
+            if (repClearBtn) {
+              const idx = parseInt(repClearBtn.dataset.slotRepeatClear, 10);
+              modalDraftSlots[idx].repeat = { type: null, days: [] };
+              renderModalSlots();
+              lucide.createIcons();
+              return;
+            }
+
             const repBtn = e.target.closest("[data-slot-repeat]");
             if (repBtn) {
               const [idxStr, rType] = repBtn.dataset.slotRepeat.split(":");
               const idx = parseInt(idxStr, 10);
               modalDraftSlots[idx].repeat.type = rType;
-              if (rType === "once" && !modalDraftSlots[idx].repeat.date) {
-                modalDraftSlots[idx].repeat.date = state.selectedDateKey;
-              }
               renderModalSlots();
               lucide.createIcons();
               return;
@@ -4476,12 +5033,7 @@
               updatePhaseBudgetValidation();
             }
 
-            const onceDateInp = e.target.closest("[data-slot-once-date]");
-            if (onceDateInp) {
-              const idx = parseInt(onceDateInp.dataset.slotOnceDate, 10);
-              modalDraftSlots[idx].repeat.date = onceDateInp.value;
-              updatePhaseBudgetValidation();
-            }
+            // Flexible entries are managed in renderModalFlexibleSection()
           });
 
         document
@@ -4545,13 +5097,27 @@
               return;
             }
 
+            const cleanedSlots = modalDraftSlots.filter(
+              (s) =>
+                s.repeat &&
+                s.repeat.type &&
+                (s.repeat.type !== "weekdays" ||
+                  (Array.isArray(s.repeat.days) && s.repeat.days.length > 0)),
+            );
+            const cleanedFlexible = (modalDraftFlexible || []).filter(
+              (f) => f && f.dateKey,
+            );
+
             if (editId) {
               const existing = state.actions.find((a) => a.id === editId);
               if (existing) {
                 existing.name = name;
                 existing.color = selectedModalColor;
                 existing.startsOn = startsOn;
-                existing.slots = JSON.parse(JSON.stringify(modalDraftSlots));
+                existing.slots = JSON.parse(JSON.stringify(cleanedSlots));
+                existing.flexibleSchedules = JSON.parse(
+                  JSON.stringify(cleanedFlexible),
+                );
                 existing.phases = JSON.parse(JSON.stringify(modalDraftPhases));
               }
               showToast(`Updated "${name}" across schedule`);
@@ -4562,7 +5128,8 @@
                 name,
                 color: selectedModalColor,
                 startsOn,
-                slots: JSON.parse(JSON.stringify(modalDraftSlots)),
+                slots: JSON.parse(JSON.stringify(cleanedSlots)),
+                flexibleSchedules: JSON.parse(JSON.stringify(cleanedFlexible)),
                 phases: JSON.parse(JSON.stringify(modalDraftPhases)),
                 activeIntervals: [{ startMs: 0, endMs: null }],
                 createdAt: now,
@@ -4745,6 +5312,89 @@
             saveState();
             document.getElementById("session-modal").classList.add("hidden");
             renderAll();
+          });
+
+        // Planned Schedule Modal Events
+        document
+          .getElementById("add-planned-schedule-btn")
+          ?.addEventListener("click", () => openPlannedScheduleModal());
+        document
+          .getElementById("close-planned-modal-btn")
+          ?.addEventListener("click", () =>
+            document
+              .getElementById("planned-schedule-modal")
+              .classList.add("hidden"),
+          );
+        document
+          .getElementById("cancel-planned-modal-btn")
+          ?.addEventListener("click", () =>
+            document
+              .getElementById("planned-schedule-modal")
+              .classList.add("hidden"),
+          );
+
+        document.querySelectorAll(".plan-dur-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const d = parseInt(btn.dataset.planDur, 10);
+            document.getElementById("planned-custom-duration").value = d;
+            const st = plannedStartPicker.getMinutes();
+            plannedEndPicker.setMinutes(Math.min(1440, st + d));
+          });
+        });
+
+        document
+          .getElementById("planned-custom-duration")
+          ?.addEventListener("input", (e) => {
+            const d = Math.min(
+              1440,
+              Math.max(1, parseInt(e.target.value, 10) || 1),
+            );
+            const st = plannedStartPicker.getMinutes();
+            plannedEndPicker.setMinutes(Math.min(1440, st + d));
+          });
+
+        document
+          .getElementById("planned-schedule-form")
+          ?.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const actionId = document.getElementById(
+              "planned-action-select",
+            ).value;
+            const action = state.actions.find((a) => a.id === actionId);
+            if (!action) {
+              showToast("Please select an Action.");
+              return;
+            }
+            const stMin = plannedStartPicker.getMinutes();
+            let enMin = plannedEndPicker.getMinutes();
+            if (enMin === 0) enMin = 1440;
+            if (enMin <= stMin) {
+              showToast("End time must be after Start time.");
+              return;
+            }
+
+            if (!Array.isArray(action.flexibleSchedules)) {
+              action.flexibleSchedules = [];
+            }
+            action.flexibleSchedules.push({
+              id:
+                "flex_" +
+                Date.now() +
+                "_" +
+                Math.random().toString(36).slice(2, 5),
+              dateKey: state.selectedDateKey,
+              startMin: stMin,
+              endMin: enMin,
+            });
+
+            saveState();
+            document
+              .getElementById("planned-schedule-modal")
+              .classList.add("hidden");
+            renderAll();
+            showToast(
+              `Scheduled "${action.name}" (${fmt12(stMin)} – ${fmt12(enMin)}) on ${state.selectedDateKey}`,
+            );
           });
 
         // Analytics Dashboard Modal
