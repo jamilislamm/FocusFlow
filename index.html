@@ -77,6 +77,31 @@
         -moz-appearance: textfield;
         appearance: textfield;
       }
+
+      /* Mobile-first responsive enhancements (< 1024px) without touching Desktop */
+      @media (max-width: 1023px) {
+        body {
+          height: 100dvh;
+          overflow: hidden;
+        }
+        #workspace-main {
+          height: calc(100dvh - 3rem - 1.85rem - 3.75rem);
+          overflow: hidden;
+        }
+        #col-focus,
+        #col-timeline,
+        #col-actions {
+          height: 100%;
+          overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        #col-timeline {
+          min-width: 0;
+        }
+        .actual-session-card [data-resize] {
+          height: 10px;
+        }
+      }
     </style>
   </head>
   <body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
@@ -305,10 +330,34 @@
       </div>
     </div>
 
+    <!-- MOBILE LIVE DAILY TOTALS BAR (< md) -->
+    <div
+      class="md:hidden h-[1.85rem] px-3 bg-[#231F1E] border-b border-white/10 flex items-center justify-between text-[11px] shrink-0 z-20"
+    >
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-stone-400"></span>
+        <span class="text-stone-400">Planned:</span>
+        <span
+          id="mobile-planned-total"
+          class="font-mono-num font-semibold text-stone-200"
+          >0h 00m</span
+        >
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-[#E84A43]"></span>
+        <span class="text-stone-400">Actual:</span>
+        <span
+          id="mobile-actual-total"
+          class="font-mono-num font-semibold text-[#E84A43]"
+          >0h 00m</span
+        >
+      </div>
+    </div>
+
     <!-- MAIN 3-COLUMN WORKSPACE -->
     <main
       id="workspace-main"
-      class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden pb-14 lg:pb-0"
+      class="flex-1 flex flex-col lg:flex-row overflow-hidden"
     >
       <!-- COLUMN 1: FOCUS TIMER -->
       <section
@@ -523,7 +572,7 @@
       <!-- COLUMN 2: 24-HOUR ZOOMABLE TIMELINE -->
       <section
         id="col-timeline"
-        class="flex-1 bg-[#292524] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col min-w-[320px] lg:overflow-hidden relative"
+        class="hidden lg:flex flex-1 bg-[#292524] border-b lg:border-b-0 lg:border-r border-white/10 flex-col min-w-0 lg:min-w-[320px] lg:overflow-hidden relative"
       >
         <!-- Date Strip & Zoom Header -->
         <div class="p-3.5 border-b border-white/10 bg-[#252120] shrink-0">
@@ -707,7 +756,7 @@
       <!-- COLUMN 3: ACTIONS PANEL (Remaining Today + All Actions) -->
       <section
         id="col-actions"
-        class="w-full lg:w-[350px] xl:w-[380px] bg-[#242120] flex flex-col shrink-0 lg:overflow-hidden"
+        class="hidden lg:flex w-full lg:w-[350px] xl:w-[380px] bg-[#242120] flex-col shrink-0 lg:overflow-hidden"
       >
         <!-- Header & New Action CTA -->
         <div
@@ -769,26 +818,31 @@
 
     <!-- MOBILE BOTTOM TAB BAR (< lg) -->
     <nav
-      class="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-[#1F1C1B] border-t border-white/10 flex items-center justify-around z-40"
+      class="lg:hidden fixed bottom-0 inset-x-0 h-[3.75rem] bg-[#1B1817]/95 backdrop-blur-md border-t border-white/10 grid grid-cols-3 px-2 py-1.5 gap-1.5 z-40"
     >
       <button
+        type="button"
         data-mobile-tab="focus"
-        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-[#E84A43] font-medium"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#E84A43]/15 text-[#E84A43] text-[11px] font-semibold transition"
       >
-        <i data-lucide="timer" class="w-4 h-4"></i><span>Focus</span>
+        <i data-lucide="timer" class="w-4 h-4"></i>
+        <span>Focus</span>
       </button>
       <button
+        type="button"
         data-mobile-tab="timeline"
-        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-stone-400"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-stone-400 hover:bg-white/5 text-[11px] font-medium transition"
       >
-        <i data-lucide="calendar-clock" class="w-4 h-4"></i
-        ><span>Timeline</span>
+        <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+        <span>Timeline</span>
       </button>
       <button
+        type="button"
         data-mobile-tab="actions"
-        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 text-xs text-stone-400"
+        class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-stone-400 hover:bg-white/5 text-[11px] font-medium transition"
       >
-        <i data-lucide="layers" class="w-4 h-4"></i><span>Actions</span>
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>Actions</span>
       </button>
     </nav>
 
@@ -3854,6 +3908,10 @@
           formatDuration(totalPlanned);
         document.getElementById("header-actual-total").textContent =
           formatDuration(totalActual);
+        const mobPlanned = document.getElementById("mobile-planned-total");
+        const mobActual = document.getElementById("mobile-actual-total");
+        if (mobPlanned) mobPlanned.textContent = formatDuration(totalPlanned);
+        if (mobActual) mobActual.textContent = formatDuration(totalActual);
       }
 
       function renderMiniCalendar() {
@@ -4048,6 +4106,12 @@
           const loadBtn = e.target.closest("[data-load-focus]");
           if (loadBtn) {
             loadActionIntoFocus(loadBtn.dataset.loadFocus);
+            if (window.innerWidth < 1024) {
+              const focusTabBtn = document.querySelector(
+                '[data-mobile-tab="focus"]',
+              );
+              if (focusTabBtn) focusTabBtn.click();
+            }
             return;
           }
 
@@ -4638,25 +4702,71 @@
             document.getElementById("dashboard-modal").classList.add("hidden");
           });
 
-        // Mobile Tab Switching
+        // Mobile Tab Switching (Clean App-like Active Pill + Auto Scroll on Timeline)
+        function switchMobileTab(tab) {
+          document.querySelectorAll(".mobile-tab-btn").forEach((b) => {
+            const isActive = b.dataset.mobileTab === tab;
+            b.className = isActive
+              ? "mobile-tab-btn flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#E84A43]/15 text-[#E84A43] text-[11px] font-semibold transition"
+              : "mobile-tab-btn flex flex-col items-center justify-center gap-0.5 rounded-xl text-stone-400 hover:bg-white/5 text-[11px] font-medium transition";
+          });
+
+          const colFocus = document.getElementById("col-focus");
+          const colTimeline = document.getElementById("col-timeline");
+          const colActions = document.getElementById("col-actions");
+
+          colFocus.classList.toggle("hidden", tab !== "focus");
+          colFocus.classList.toggle("flex", tab === "focus");
+
+          colTimeline.classList.toggle("hidden", tab !== "timeline");
+          colTimeline.classList.toggle("flex", tab === "timeline");
+
+          colActions.classList.toggle("hidden", tab !== "actions");
+          colActions.classList.toggle("flex", tab === "actions");
+
+          if (tab === "timeline") {
+            requestAnimationFrame(() => scrollToCurrentTime());
+          }
+        }
+
         document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const tab = btn.dataset.mobileTab;
-            document.querySelectorAll(".mobile-tab-btn").forEach((b) => {
-              b.classList.toggle("text-[#E84A43]", b === btn);
-              b.classList.toggle("text-stone-400", b !== btn);
-            });
-            document
-              .getElementById("col-focus")
-              .classList.toggle("hidden", tab !== "focus");
-            document
-              .getElementById("col-timeline")
-              .classList.toggle("hidden", tab !== "timeline");
-            document
-              .getElementById("col-actions")
-              .classList.toggle("hidden", tab !== "actions");
+            switchMobileTab(btn.dataset.mobileTab);
           });
         });
+
+        // Touch Long-Press Support for Mobile Session Context Menu
+        let touchHoldTimer = null;
+        const actualLayerEl = document.getElementById("actual-blocks-layer");
+        actualLayerEl.addEventListener(
+          "touchstart",
+          (e) => {
+            const card = e.target.closest(".actual-session-card");
+            if (!card || e.target.closest("[data-edit-session-btn]")) return;
+            const touch = e.touches[0];
+            const startX = touch.clientX;
+            const startY = touch.clientY;
+            clearTimeout(touchHoldTimer);
+            touchHoldTimer = setTimeout(() => {
+              contextMenuTargetSessionId = card.dataset.sessionId;
+              const menu = document.getElementById("session-context-menu");
+              menu.style.left = `${Math.min(window.innerWidth - 160, Math.max(12, startX - 40))}px`;
+              menu.style.top = `${Math.min(window.innerHeight - 110, Math.max(12, startY - 20))}px`;
+              menu.classList.remove("hidden");
+            }, 520);
+          },
+          { passive: true },
+        );
+        actualLayerEl.addEventListener(
+          "touchmove",
+          () => clearTimeout(touchHoldTimer),
+          { passive: true },
+        );
+        actualLayerEl.addEventListener(
+          "touchend",
+          () => clearTimeout(touchHoldTimer),
+          { passive: true },
+        );
       }
 
       function scrollToCurrentTime() {
