@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>FocusFlow — Action & Timeline Studio</title>
     <link
       rel="icon"
@@ -94,26 +97,63 @@
 
       /* Mobile-first responsive enhancements (< 1024px) without touching Desktop */
       @media (max-width: 1023px) {
+        html,
         body {
+          width: 100%;
+          max-width: 100vw;
           height: 100dvh;
           overflow: hidden;
+          overscroll-behavior: none;
+          -webkit-text-size-adjust: 100%;
         }
         #workspace-main {
           height: calc(100dvh - 3rem - 1.85rem - 3.75rem);
+          min-height: 0;
           overflow: hidden;
         }
         #col-focus,
-        #col-timeline,
         #col-actions {
           height: 100%;
+          min-height: 0;
           overflow-y: auto;
+          padding-bottom: 5.5rem;
           -webkit-overflow-scrolling: touch;
         }
         #col-timeline {
+          height: 100%;
+          min-height: 0;
           min-width: 0;
+          overflow: hidden;
+          padding-bottom: 3.75rem;
         }
-        .actual-session-card [data-resize] {
-          height: 10px;
+        #timeline-scroll-container {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          padding-bottom: 5.5rem;
+          -webkit-overflow-scrolling: touch;
+          touch-action: pan-y;
+        }
+        #timer-dial {
+          touch-action: none;
+        }
+        .actual-session-card,
+        .planned-block-card {
+          touch-action: pan-y;
+        }
+        .actual-session-card [data-resize],
+        .planned-block-card [data-plan-resize] {
+          height: 14px;
+          touch-action: none;
+        }
+        #planned-context-menu,
+        #session-context-menu {
+          display: none !important;
+        }
+        .actual-session-card [data-edit-session-btn],
+        .planned-block-card [data-quick-log],
+        .planned-block-card [data-load-focus] {
+          opacity: 1 !important;
         }
       }
     </style>
@@ -121,19 +161,22 @@
   <body class="min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
     <!-- TOP APPLICATION HEADER -->
     <header
-      class="h-12 px-4 border-b border-white/10 bg-[#1F1C1B] flex items-center justify-between shrink-0 z-30"
+      class="h-12 px-2.5 sm:px-4 border-b border-white/10 bg-[#1F1C1B] flex items-center justify-between gap-1.5 shrink-0 z-30"
     >
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+        <div class="hidden sm:flex items-center gap-1.5">
           <span class="w-3 h-3 rounded-full bg-[#FF5F56]"></span>
           <span class="w-3 h-3 rounded-full bg-[#FFBD2E]"></span>
           <span class="w-3 h-3 rounded-full bg-[#27C93F]"></span>
         </div>
         <span
-          class="text-xs font-semibold tracking-wider uppercase text-stone-300 ml-1 flex items-center gap-1.5"
+          class="text-[11px] sm:text-xs font-semibold tracking-wider uppercase text-stone-300 sm:ml-1 flex items-center gap-1 truncate"
         >
-          <i data-lucide="flame" class="w-3.5 h-3.5 text-[#E84A43]"></i>
-          FocusFlow
+          <i
+            data-lucide="flame"
+            class="w-3.5 h-3.5 text-[#E84A43] shrink-0"
+          ></i>
+          <span class="truncate">FocusFlow</span>
         </span>
       </div>
 
@@ -163,24 +206,28 @@
       </div>
 
       <!-- Right Controls: Analytics Dashboard, User Profile & Logout -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <button
           id="open-dashboard-btn"
-          class="text-xs bg-[#2E2928] hover:bg-[#3A3433] text-stone-200 border border-white/10 font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5"
+          aria-label="Dashboard"
+          class="text-[11px] sm:text-xs bg-[#2E2928] hover:bg-[#3A3433] text-stone-200 border border-white/10 font-medium px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition flex items-center gap-1"
         >
-          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#E84A43]"></i>
-          <span>Dashboard</span>
+          <i
+            data-lucide="bar-chart-3"
+            class="w-3.5 h-3.5 text-[#E84A43] shrink-0"
+          ></i>
+          <span class="hidden xs:inline sm:inline">Stats</span>
         </button>
         <div
           id="cloud-sync-status"
-          class="flex items-center gap-1.5 text-[10px] sm:text-xs text-stone-400 px-2 py-1 rounded-full bg-[#2B2726] border border-white/5"
+          class="flex items-center gap-1 text-[10px] sm:text-xs text-stone-400 px-1.5 sm:px-2 py-1 rounded-full bg-[#2B2726] border border-white/5 max-w-[92px] sm:max-w-none"
           title="Cloud sync status"
         >
           <span
             id="cloud-sync-dot"
-            class="w-2 h-2 rounded-full bg-stone-500"
+            class="w-2 h-2 rounded-full bg-stone-500 shrink-0"
           ></span>
-          <span id="cloud-sync-text">Not connected</span>
+          <span id="cloud-sync-text" class="truncate">Not connected</span>
         </div>
         <div
           id="user-badge"
@@ -418,9 +465,9 @@
         </div>
 
         <!-- Center Full-Circle Analog Timer Dial (Always Red for Focus, Green for Break) -->
-        <div class="my-3 relative flex items-center justify-center">
+        <div class="my-2 sm:my-3 relative flex items-center justify-center">
           <div
-            class="relative w-[235px] h-[235px] sm:w-[255px] sm:h-[255px] flex items-center justify-center"
+            class="relative w-[205px] h-[205px] sm:w-[255px] sm:h-[255px] flex items-center justify-center"
           >
             <svg
               id="timer-dial"
@@ -2282,8 +2329,16 @@
               </div>
               ${!isCompact ? `<div class="text-[10px] font-mono-num text-stone-400 mt-0.5 leading-snug break-words">${fmt12(occ.startMin)} – ${fmt12(occ.endMin)} (${durMin}m)</div>` : ""}
 
-              <!-- Only + and Play buttons on hover (floats cleanly so title & time never squeeze) -->
-              <div class="absolute top-0 right-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition bg-[#3A3534]/95 pl-1 rounded-md">
+              <!-- Action buttons: Hover on desktop, always accessible buttons on mobile -->
+              <div class="absolute top-0 right-0 flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100 transition bg-[#3A3534]/95 pl-1 rounded-md">
+                <button type="button" data-edit-planned-block="1" title="Edit Planned"
+                  class="lg:hidden w-5 h-5 rounded bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                  <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
+                </button>
+                <button type="button" data-delete-planned-block="1" title="Delete Planned"
+                  class="lg:hidden w-5 h-5 rounded bg-red-500/20 text-red-400 flex items-center justify-center">
+                  <i data-lucide="trash-2" class="w-2.5 h-2.5"></i>
+                </button>
                 <button type="button" data-quick-log="${occ.actionId}" data-qstart="${occ.startMin}" data-qend="${occ.endMin}" title="Log Planned Slot as Session"
                   class="w-5 h-5 rounded bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold">+</button>
                 <button type="button" data-load-focus="${occ.actionId}" title="Load into Focus Timer"
@@ -2339,11 +2394,17 @@
                 ${!isCompact ? `<div class="text-[10px] font-mono-num opacity-85 mt-0.5">${fmt12(s.startMin)} – ${fmt12(s.endMin)} (${durMin}m)</div>` : ""}
               </div>
 
-              <!-- Corner Pencil Icon for Editing (Visible only on hover like Planned blocks) -->
-              <button type="button" data-edit-session-btn="${s.id}" title="Edit Session"
-                class="w-5 h-5 rounded-md bg-black/25 hover:bg-black/40 flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 transition">
-                <i data-lucide="pencil" class="w-3 h-3"></i>
-              </button>
+              <!-- Session Edit & Delete Buttons (Always visible on mobile, hover on desktop) -->
+              <div class="flex items-center gap-1 shrink-0 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100 transition">
+                <button type="button" data-edit-session-btn="${s.id}" title="Edit Session"
+                  class="w-5 h-5 rounded-md bg-black/25 hover:bg-black/40 flex items-center justify-center">
+                  <i data-lucide="pencil" class="w-3 h-3"></i>
+                </button>
+                <button type="button" data-delete-session-btn="${s.id}" title="Delete Session"
+                  class="lg:hidden w-5 h-5 rounded-md bg-black/35 hover:bg-red-600/70 flex items-center justify-center">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Bottom Resize Handle -->
@@ -2415,8 +2476,9 @@
 
         window._isTimelineZooming = () => isZooming;
 
-        // Actual Session Drag (Move / Resize) WITH Edge Auto-Scroll
+        // Actual Session Drag (Move / Resize) WITH Edge Auto-Scroll (Desktop only)
         actualLayer.addEventListener("pointerdown", (e) => {
+          if (window.innerWidth < 1024 || e.pointerType === "touch") return;
           if (e.button !== 0) return;
           if (e.target.closest("[data-edit-session-btn]")) return;
 
@@ -2572,8 +2634,9 @@
           card.addEventListener("pointerup", onPointerUp);
         });
 
-        // Planned Timeline Double-Click + Drag to select time range & schedule Action
+        // Planned Timeline Double-Click + Drag to select time range & schedule Action (Desktop only)
         plannedLayer.addEventListener("dblclick", (e) => {
+          if (window.innerWidth < 1024) return;
           if (e.button !== 0 || e.target.closest(".planned-block-card")) return;
           e.preventDefault();
 
@@ -2643,8 +2706,9 @@
           window.addEventListener("pointerup", onUp);
         });
 
-        // Planned Block Drag (Move / Resize) + Drag-to-Actual support
+        // Planned Block Drag (Move / Resize) + Drag-to-Actual support (Desktop only)
         plannedLayer.addEventListener("pointerdown", (e) => {
+          if (window.innerWidth < 1024 || e.pointerType === "touch") return;
           if (e.button !== 0 || e.target.closest("button")) return;
           const card = e.target.closest(".planned-block-card");
           if (!card) return;
@@ -2856,6 +2920,8 @@
             ) {
               const finalStart = parseInt(card.dataset.tempStart, 10);
               const finalEnd = parseInt(card.dataset.tempEnd, 10);
+              const isTouchDevice =
+                window.innerWidth < 1024 || ev.pointerType === "touch";
               applyPlannedTimeChange({
                 actionId,
                 slotId,
@@ -2863,6 +2929,10 @@
                 originDateKey,
                 newStartMin: finalStart,
                 newEndMin: finalEnd,
+                forceScope:
+                  isTouchDevice && scheduleType === "recurring"
+                    ? "from_date"
+                    : null,
               });
             }
           }
@@ -5135,7 +5205,20 @@
         }
         grid.innerHTML = html;
       }
-
+      function cleanupFloatingDragArtifacts() {
+        document
+          .querySelectorAll(
+            ".fixed.z-50.pointer-events-none.rounded-lg, .fixed.z-50.pointer-events-none.rounded-xl",
+          )
+          .forEach((el) => {
+            if (
+              el.id !== "toast-box" &&
+              el.id !== "auto-dismiss-phase-banner"
+            ) {
+              el.remove();
+            }
+          });
+      }
       function showToast(msg) {
         const box = document.getElementById("toast-box");
         document.getElementById("toast-message").textContent = msg;
@@ -5439,7 +5522,23 @@
           const editSessBtn = e.target.closest("[data-edit-session-btn]");
           if (editSessBtn) {
             e.stopPropagation();
+            cleanupFloatingDragArtifacts();
             openSessionModal(editSessBtn.dataset.editSessionBtn);
+            return;
+          }
+
+          // Delete Icon on Actual Session Card (Mobile quick delete)
+          const delSessBtn = e.target.closest("[data-delete-session-btn]");
+          if (delSessBtn) {
+            e.stopPropagation();
+            cleanupFloatingDragArtifacts();
+            const targetSessId = delSessBtn.dataset.deleteSessionBtn;
+            state.sessions = state.sessions.filter(
+              (s) => s.id !== targetSessId,
+            );
+            saveState();
+            renderAll();
+            showToast("Session deleted");
             return;
           }
         });
@@ -5468,6 +5567,7 @@
         document
           .getElementById("planned-blocks-layer")
           .addEventListener("contextmenu", (e) => {
+            if (window.innerWidth < 1024) return;
             const card = e.target.closest(".planned-block-card");
             if (!card) return;
             e.preventDefault();
@@ -5499,43 +5599,11 @@
             if (info) openPlannedBlockDeleteFlow(info);
           });
 
-        // Touch Long-Press Support for Mobile Planned Context Menu
-        let plannedTouchHoldTimer = null;
-        const plannedLayerEl = document.getElementById("planned-blocks-layer");
-        plannedLayerEl.addEventListener(
-          "touchstart",
-          (e) => {
-            const card = e.target.closest(".planned-block-card");
-            if (!card || e.target.closest("button")) return;
-            const touch = e.touches[0];
-            const startX = touch.clientX;
-            const startY = touch.clientY;
-            clearTimeout(plannedTouchHoldTimer);
-            plannedTouchHoldTimer = setTimeout(() => {
-              contextMenuTargetPlannedInfo = extractPlannedCardInfo(card);
-              const menu = document.getElementById("planned-context-menu");
-              menu.style.left = `${Math.min(window.innerWidth - 170, Math.max(12, startX - 40))}px`;
-              menu.style.top = `${Math.min(window.innerHeight - 110, Math.max(12, startY - 20))}px`;
-              menu.classList.remove("hidden");
-            }, 520);
-          },
-          { passive: true },
-        );
-        plannedLayerEl.addEventListener(
-          "touchmove",
-          () => clearTimeout(plannedTouchHoldTimer),
-          { passive: true },
-        );
-        plannedLayerEl.addEventListener(
-          "touchend",
-          () => clearTimeout(plannedTouchHoldTimer),
-          { passive: true },
-        );
-
-        // Right-Click Context Menu on Actual Sessions
+        // Right-Click Context Menu on Actual Sessions (Desktop only)
         document
           .getElementById("actual-blocks-layer")
           .addEventListener("contextmenu", (e) => {
+            if (window.innerWidth < 1024) return;
             const card = e.target.closest(".actual-session-card");
             if (!card) return;
             e.preventDefault();
@@ -6173,6 +6241,9 @@
 
         // Mobile Tab Switching (Clean App-like Active Pill + Auto Scroll on Timeline)
         function switchMobileTab(tab) {
+          cleanupFloatingDragArtifacts();
+          closePlannedContextMenu();
+          closeSessionContextMenu();
           document.querySelectorAll(".mobile-tab-btn").forEach((b) => {
             const isActive = b.dataset.mobileTab === tab;
             b.className = isActive
@@ -6194,7 +6265,13 @@
           colActions.classList.toggle("flex", tab === "actions");
 
           if (tab === "timeline") {
-            requestAnimationFrame(() => scrollToCurrentTime());
+            renderTimelineGrid();
+            renderPlannedBlocks();
+            renderActualSessions();
+            lucide.createIcons();
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => scrollToCurrentTime()),
+            );
           }
         }
 
@@ -6203,39 +6280,6 @@
             switchMobileTab(btn.dataset.mobileTab);
           });
         });
-
-        // Touch Long-Press Support for Mobile Session Context Menu
-        let touchHoldTimer = null;
-        const actualLayerEl = document.getElementById("actual-blocks-layer");
-        actualLayerEl.addEventListener(
-          "touchstart",
-          (e) => {
-            const card = e.target.closest(".actual-session-card");
-            if (!card || e.target.closest("[data-edit-session-btn]")) return;
-            const touch = e.touches[0];
-            const startX = touch.clientX;
-            const startY = touch.clientY;
-            clearTimeout(touchHoldTimer);
-            touchHoldTimer = setTimeout(() => {
-              contextMenuTargetSessionId = card.dataset.sessionId;
-              const menu = document.getElementById("session-context-menu");
-              menu.style.left = `${Math.min(window.innerWidth - 160, Math.max(12, startX - 40))}px`;
-              menu.style.top = `${Math.min(window.innerHeight - 110, Math.max(12, startY - 20))}px`;
-              menu.classList.remove("hidden");
-            }, 520);
-          },
-          { passive: true },
-        );
-        actualLayerEl.addEventListener(
-          "touchmove",
-          () => clearTimeout(touchHoldTimer),
-          { passive: true },
-        );
-        actualLayerEl.addEventListener(
-          "touchend",
-          () => clearTimeout(touchHoldTimer),
-          { passive: true },
-        );
       }
 
       function scrollToCurrentTime() {
