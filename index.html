@@ -1979,33 +1979,58 @@
         const actualLayer = document.getElementById("actual-blocks-layer");
         const plannedLayer = document.getElementById("planned-blocks-layer");
 
-        // Smooth Zoom via Ctrl/Cmd + Wheel (reduced sensitivity)
+        // Smooth Zoom via Ctrl/Cmd + Wheel (Cursor-anchored + Debounced Cloud Save)
+        let isZooming = false;
+        let zoomSaveTimer = null;
+
         scrollContainer.addEventListener(
           "wheel",
           (e) => {
             if (!e.ctrlKey && !e.metaKey) return;
             e.preventDefault();
-            const rect = scrollContainer.getBoundingClientRect();
-            const cursorY = e.clientY - rect.top + scrollContainer.scrollTop;
-            const minuteAtCursor = cursorY / state.pxPerMin;
 
-            // Balanced zoom factor (smooth, neither too slow nor jumpy)
+            const gridEl = document.getElementById("timeline-grid");
+            const containerRect = scrollContainer.getBoundingClientRect();
+            const gridRect = gridEl.getBoundingClientRect();
+
+            // Exact offset of timeline grid inside scrollContainer (accounts for padding)
+            const gridOffsetInScroll =
+              gridRect.top - containerRect.top + scrollContainer.scrollTop;
+            const pointerInGridPx = e.clientY - gridRect.top;
+            const minuteAtCursor = Math.max(
+              0,
+              Math.min(1440, pointerInGridPx / state.pxPerMin),
+            );
+            const viewportOffsetY = e.clientY - containerRect.top;
+
             const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
             const factor = Math.exp(-clampedDelta * 0.0038);
             const nextPx = Math.min(10, Math.max(0.4, state.pxPerMin * factor));
+            if (Math.abs(nextPx - state.pxPerMin) < 0.005) return;
+
+            isZooming = true;
             state.pxPerMin = Number(nextPx.toFixed(2));
 
             renderTimelineGrid();
             renderPlannedBlocks();
             renderActualSessions();
-            lucide.createIcons();
 
-            scrollContainer.scrollTop =
-              minuteAtCursor * state.pxPerMin - (e.clientY - rect.top);
-            saveState();
+            const newPointerInGridPx = minuteAtCursor * state.pxPerMin;
+            const targetScrollTop =
+              gridOffsetInScroll + newPointerInGridPx - viewportOffsetY;
+
+            scrollContainer.scrollTop = Math.max(0, targetScrollTop);
+
+            clearTimeout(zoomSaveTimer);
+            zoomSaveTimer = setTimeout(() => {
+              isZooming = false;
+              saveState();
+            }, 350);
           },
           { passive: false },
         );
+
+        window._isTimelineZooming = () => isZooming;
 
         // Actual Session Drag (Move / Resize) WITH Edge Auto-Scroll
         actualLayer.addEventListener("pointerdown", (e) => {
@@ -4054,25 +4079,53 @@
           }
         });
 
-        // Zoom Buttons
-        document.getElementById("zoom-in-btn").addEventListener("click", () => {
-          state.pxPerMin = Math.min(
-            10,
-            Number((state.pxPerMin + 0.3).toFixed(2)),
+        // Zoom Buttons (Keep current viewport center steady, safe container lookup)
+        function applyStepZoom(deltaPx) {
+          const containerEl = document.getElementById(
+            "timeline-scroll-container",
           );
-          renderAll();
+          const gridEl = document.getElementById("timeline-grid");
+          if (!containerEl || !gridEl) return;
+
+          const containerRect = containerEl.getBoundingClientRect();
+          const gridRect = gridEl.getBoundingClientRect();
+          const gridOffsetInScroll =
+            gridRect.top - containerRect.top + containerEl.scrollTop;
+          const centerViewportY = containerRect.height / 2;
+          const centerInGridPx =
+            containerEl.scrollTop + centerViewportY - gridOffsetInScroll;
+          const centerMinute = Math.max(
+            0,
+            Math.min(1440, centerInGridPx / state.pxPerMin),
+          );
+
+          const nextPx = Math.min(
+            10,
+            Math.max(0.4, Number((state.pxPerMin + deltaPx).toFixed(2))),
+          );
+          if (nextPx === state.pxPerMin) return;
+
+          state.pxPerMin = nextPx;
+          renderTimelineGrid();
+          renderPlannedBlocks();
+          renderActualSessions();
+          lucide.createIcons();
+
+          containerEl.scrollTop = Math.max(
+            0,
+            gridOffsetInScroll +
+              centerMinute * state.pxPerMin -
+              centerViewportY,
+          );
           saveState();
-        });
+        }
+
+        document
+          .getElementById("zoom-in-btn")
+          .addEventListener("click", () => applyStepZoom(0.3));
         document
           .getElementById("zoom-out-btn")
-          .addEventListener("click", () => {
-            state.pxPerMin = Math.max(
-              0.4,
-              Number((state.pxPerMin - 0.3).toFixed(2)),
-            );
-            renderAll();
-            saveState();
-          });
+          .addEventListener("click", () => applyStepZoom(-0.3));
 
         // Right Column Tabs & Threshold
         document
@@ -4937,7 +4990,12 @@
                       ).value = data.completionThreshold;
                     }
 
-                    if (typeof data.pxPerMin === "number") {
+                    if (
+                      typeof data.pxPerMin === "number" &&
+                      !(
+                        window._isTimelineZooming && window._isTimelineZooming()
+                      )
+                    ) {
                       state.pxPerMin = Math.min(
                         10,
                         Math.max(0.4, data.pxPerMin),
