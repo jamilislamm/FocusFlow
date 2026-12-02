@@ -1809,14 +1809,14 @@
 
         let html = "";
         for (let m = 0; m <= 1440; m += stepMin) {
-          const top = m * state.pxPerMin;
+          const exactTop = m * state.pxPerMin;
           const isHour = m % 60 === 0;
           html += `
-          <div style="top: ${top}px;" class="absolute left-0 right-0 flex items-center">
-            <span class="w-14 pr-2 text-right font-mono-num text-[10px] -translate-y-1/2 ${isHour ? "text-stone-400 font-medium" : "text-stone-600"}">
+          <div style="top: ${exactTop}px;" class="absolute left-0 right-0 h-0">
+            <span style="top: 0;" class="w-14 pr-2 text-right font-mono-num text-[10px] leading-none -translate-y-1/2 absolute left-0 ${isHour ? "text-stone-400 font-medium" : "text-stone-600"}">
               ${fmt12(m)}
             </span>
-            <div class="flex-1 border-t ${isHour ? "border-white/[0.08]" : "border-white/[0.03]"}"></div>
+            <div style="top: 0;" class="h-0 border-t ${isHour ? "border-white/[0.12]" : "border-white/[0.05]"} absolute left-14 right-0"></div>
           </div>
         `;
         }
