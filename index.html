@@ -744,7 +744,7 @@
             id="threshold-control-bar"
             class="mt-2.5 flex items-center justify-between bg-[#2B2726] px-3 py-1.5 rounded-lg border border-white/5 text-xs"
           >
-            <span class="text-stone-400">Hide if completed ≥</span>
+            <span class="text-stone-400">Group by completed ≥</span>
             <div class="flex items-center gap-1">
               <input
                 id="completion-threshold-input"
@@ -1187,20 +1187,6 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <div class="flex bg-[#2D2827] p-1 rounded-xl border border-white/5">
-              <button
-                data-dash-range="7"
-                class="dash-range-btn px-3 py-1 text-xs font-medium rounded-lg bg-[#E84A43] text-white"
-              >
-                Weekly (7d)
-              </button>
-              <button
-                data-dash-range="30"
-                class="dash-range-btn px-3 py-1 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200"
-              >
-                Monthly (30d)
-              </button>
-            </div>
             <button
               id="close-dashboard-btn"
               class="p-2 rounded-xl bg-[#2D2827] hover:bg-[#3B3534] text-stone-300"
@@ -1982,6 +1968,26 @@
 
           card.setPointerCapture(e.pointerId);
 
+          let currentClientX = e.clientX;
+          let floatingPreviewEl = null;
+
+          function ensureFloatingPreview() {
+            if (!floatingPreviewEl) {
+              floatingPreviewEl = document.createElement("div");
+              floatingPreviewEl.className =
+                "fixed z-50 pointer-events-none px-2.5 py-1 rounded-lg bg-[#191615] border border-white/20 text-[11px] font-mono-num text-stone-100 shadow-xl whitespace-nowrap";
+              document.body.appendChild(floatingPreviewEl);
+            }
+            return floatingPreviewEl;
+          }
+
+          function removeFloatingPreview() {
+            if (floatingPreviewEl) {
+              floatingPreviewEl.remove();
+              floatingPreviewEl = null;
+            }
+          }
+
           function applyDragPosition() {
             const totalDeltaY =
               currentClientY -
@@ -2014,6 +2020,33 @@
             card.style.height = `${Math.max(20, (newEnd - newStart) * state.pxPerMin)}px`;
             card.dataset.tempStart = newStart;
             card.dataset.tempEnd = newEnd;
+
+            const tip = ensureFloatingPreview();
+            if (resizeDir) {
+              const diffStart = newStart - origStartMin;
+              const diffEnd = newEnd - origEndMin;
+              const deltaVal = resizeDir === "top" ? -diffStart : diffEnd;
+              const deltaLabel =
+                deltaVal === 0
+                  ? "0m"
+                  : `${deltaVal > 0 ? "+" : ""}${deltaVal}m`;
+              tip.textContent = `${fmt12(newStart)} – ${fmt12(newEnd)} (${deltaLabel})`;
+            } else {
+              tip.textContent = `${fmt12(newStart)} – ${fmt12(newEnd)}`;
+            }
+
+            const tipW = tip.offsetWidth || 150;
+            const tipH = tip.offsetHeight || 26;
+            const leftPos = Math.min(
+              window.innerWidth - tipW - 10,
+              Math.max(10, currentClientX + 14),
+            );
+            const topPos = Math.min(
+              window.innerHeight - tipH - 10,
+              Math.max(10, currentClientY - tipH / 2),
+            );
+            tip.style.left = `${leftPos}px`;
+            tip.style.top = `${topPos}px`;
           }
 
           function autoScrollLoop() {
@@ -2041,8 +2074,9 @@
           autoScrollRaf = requestAnimationFrame(autoScrollLoop);
 
           function onPointerMove(ev) {
+            currentClientX = ev.clientX;
             currentClientY = ev.clientY;
-            if (Math.abs(currentClientY - startClientY) > 3) hasMoved = true;
+            if (Math.abs(currentClientY - startClientY) > 2) hasMoved = true;
             applyDragPosition();
           }
 
@@ -2050,6 +2084,7 @@
             cancelAnimationFrame(autoScrollRaf);
             card.removeEventListener("pointermove", onPointerMove);
             card.removeEventListener("pointerup", onPointerUp);
+            removeFloatingPreview();
 
             if (hasMoved && card.dataset.tempStart !== undefined) {
               const finalStart = parseInt(card.dataset.tempStart, 10);
@@ -2403,19 +2438,38 @@
         updateDialVisuals();
       }
 
-      function playPhaseBeep() {
+      function playPhaseBeep(repeatCount = 3) {
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.45);
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          if (ctx.state === "suspended") ctx.resume();
+
+          // Pleasant ascending chime notes (C5, E5, G5)
+          const notes = [523.25, 659.25, 783.99];
+          const cycleGapSec = 0.85;
+
+          for (let r = 0; r < repeatCount; r++) {
+            const cycleStart = ctx.currentTime + 0.05 + r * cycleGapSec;
+            notes.forEach((freq, idx) => {
+              const startAt = cycleStart + idx * 0.11;
+              const dur = 0.24;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(freq, startAt);
+
+              gain.gain.setValueAtTime(0.0001, startAt);
+              gain.gain.exponentialRampToValueAtTime(0.14, startAt + 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+
+              osc.start(startAt);
+              osc.stop(startAt + dur + 0.02);
+            });
+          }
         } catch (e) {}
       }
 
@@ -2712,47 +2766,53 @@
 
         if (state.rightTab === "remaining") {
           thresholdBar.classList.remove("hidden");
-          const scheduledActions = state.actions.filter((a) => {
-            const schedMin = getScheduledMinutesForActionOnDate(
-              a,
-              state.selectedDateKey,
-            );
-            if (schedMin <= 0) return false;
-            const loggedMin = getLoggedMinutesForActionOnDate(
-              a.id,
-              state.selectedDateKey,
-            );
-            const pct = (loggedMin / schedMin) * 100;
-            return pct < state.completionThreshold;
-          });
+          const scheduledActions = state.actions.filter(
+            (a) =>
+              getScheduledMinutesForActionOnDate(a, state.selectedDateKey) > 0,
+          );
 
           if (scheduledActions.length === 0) {
             container.innerHTML = `
             <div class="p-5 rounded-2xl bg-[#2B2726] border border-white/5 text-center text-xs text-stone-400">
-              All scheduled Actions for this day have reached ≥ <b>${state.completionThreshold}%</b> completion (or none are scheduled).
+              No scheduled Actions for this day.
             </div>
           `;
             return;
           }
 
-          container.innerHTML = scheduledActions
-            .map((a) => {
-              const schedMin = getScheduledMinutesForActionOnDate(
-                a,
-                state.selectedDateKey,
-              );
-              const loggedMin = getLoggedMinutesForActionOnDate(
-                a.id,
-                state.selectedDateKey,
-              );
-              const pct = Math.min(
-                100,
-                Math.round((loggedMin / schedMin) * 100),
-              );
-              const col = ACTION_COLORS[a.color] || ACTION_COLORS.crimson;
+          const activeRemaining = [];
+          const metThresholdGroup = [];
 
-              return `
-            <div class="bg-[#2D2827] border border-white/10 rounded-xl p-3 space-y-2">
+          for (const a of scheduledActions) {
+            const schedMin = getScheduledMinutesForActionOnDate(
+              a,
+              state.selectedDateKey,
+            );
+            const loggedMin = getLoggedMinutesForActionOnDate(
+              a.id,
+              state.selectedDateKey,
+            );
+            const rawPct = Math.round((loggedMin / schedMin) * 100);
+            const col = ACTION_COLORS[a.color] || ACTION_COLORS.crimson;
+            const entry = { action: a, schedMin, loggedMin, rawPct, col };
+
+            if (rawPct >= state.completionThreshold) {
+              metThresholdGroup.push(entry);
+            } else {
+              activeRemaining.push(entry);
+            }
+          }
+
+          function renderRemainingCard(
+            { action: a, schedMin, loggedMin, rawPct, col },
+            isMetGroup,
+          ) {
+            const barWidthPct = Math.min(100, Math.max(0, rawPct));
+            const overPct = Math.max(0, rawPct - 100);
+            const overWidthPct = overPct > 0 ? Math.min(100, overPct) : 0;
+
+            return `
+            <div class="bg-[#2D2827] border ${isMetGroup ? "border-white/10 opacity-90" : "border-white/10"} rounded-xl p-3 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${col.hex};"></span>
@@ -2765,15 +2825,34 @@
               </div>
               <div class="flex items-center justify-between text-[11px] font-mono-num text-stone-400">
                 <span>Logged: <b class="text-stone-200">${loggedMin}m</b> / ${schedMin}m</span>
-                <span>${pct}% (Target: ${state.completionThreshold}%)</span>
+                <span>${rawPct}% (Target: ${state.completionThreshold}%)</span>
               </div>
-              <div class="w-full h-1.5 bg-[#1F1C1B] rounded-full overflow-hidden">
-                <div style="width: ${pct}%; background-color: ${col.hex};" class="h-full rounded-full transition-all"></div>
+              <div class="w-full h-1.5 bg-[#1F1C1B] rounded-full overflow-hidden flex">
+                <div style="width: ${barWidthPct}%; background-color: ${col.hex};" class="h-full transition-all"></div>
+                ${overWidthPct > 0 ? `<div style="width: ${overWidthPct}%;" class="h-full bg-white transition-all" title="Above 100% target"></div>` : ""}
               </div>
             </div>
           `;
-            })
-            .join("");
+          }
+
+          let html = "";
+          if (activeRemaining.length > 0) {
+            html += `<div class="space-y-2">
+              ${activeRemaining.map((item) => renderRemainingCard(item, false)).join("")}
+            </div>`;
+          }
+
+          if (metThresholdGroup.length > 0) {
+            html += `<div class="space-y-2 pt-3 mt-2 border-t border-white/10">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] font-medium text-stone-400">Reached ≥ ${state.completionThreshold}% (Grouped Below)</span>
+                <span class="text-[10px] font-mono-num text-stone-400">${metThresholdGroup.length}</span>
+              </div>
+              ${metThresholdGroup.map((item) => renderRemainingCard(item, true)).join("")}
+            </div>`;
+          }
+
+          container.innerHTML = html;
           return;
         }
 
@@ -3215,42 +3294,142 @@
       }
 
       // =========================================================================
-      // 10. ADVANCED ANALYTICS DASHBOARD (Weekly & Monthly Repeated Action Stats)
+      // 10. ADVANCED ANALYTICS DASHBOARD (Week Start Setting + Y-Axis + >100%)
       // =========================================================================
+      const WEEK_START_KEY = "focusflow_week_start_day";
+
+      function loadWeekStartDay() {
+        try {
+          const saved = localStorage.getItem(WEEK_START_KEY);
+          const parsed = saved !== null ? parseInt(saved, 10) : 0;
+          return parsed >= 0 && parsed <= 6 ? parsed : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function saveWeekStartDay(dow) {
+        try {
+          localStorage.setItem(WEEK_START_KEY, String(dow));
+        } catch (e) {}
+      }
+
+      function getAlignedWeekStart(dateKey, weekStartDow) {
+        const dt = parseDateKey(dateKey);
+        const curDow = dt.getDay();
+        const diff = (curDow - weekStartDow + 7) % 7;
+        dt.setDate(dt.getDate() - diff);
+        return toDateKey(dt);
+      }
+
+      if (typeof state.dashboardWeekStartDow === "undefined") {
+        state.dashboardWeekStartDow = loadWeekStartDay();
+      }
+      if (typeof state.dashboardPeriodType === "undefined") {
+        state.dashboardPeriodType = "week"; // 'week' | 'month'
+      }
+      if (typeof state.dashboardSelectedActionId === "undefined") {
+        state.dashboardSelectedActionId = "ALL_ACTIONS";
+      }
+      if (typeof state.dashboardWeekAnchorKey === "undefined") {
+        state.dashboardWeekAnchorKey = getAlignedWeekStart(
+          state.selectedDateKey,
+          state.dashboardWeekStartDow,
+        );
+      }
+      if (typeof state.dashboardMonthAnchorKey === "undefined") {
+        const cur = parseDateKey(state.selectedDateKey);
+        state.dashboardMonthAnchorKey = toDateKey(
+          new Date(cur.getFullYear(), cur.getMonth(), 1),
+        );
+      }
+
+      function isRecurringAction(action) {
+        return (
+          Array.isArray(action.slots) &&
+          action.slots.some(
+            (s) =>
+              s.repeat &&
+              (s.repeat.type === "daily" || s.repeat.type === "weekdays"),
+          )
+        );
+      }
+
+      function stepDashboardPeriod(direction) {
+        if (state.dashboardPeriodType === "week") {
+          state.dashboardWeekAnchorKey = addDays(
+            state.dashboardWeekAnchorKey,
+            direction * 7,
+          );
+        } else {
+          const dt = parseDateKey(state.dashboardMonthAnchorKey);
+          state.dashboardMonthAnchorKey = toDateKey(
+            new Date(dt.getFullYear(), dt.getMonth() + direction, 1),
+          );
+        }
+        renderAnalyticsDashboard();
+      }
+
+      function getDashboardDateKeys() {
+        if (state.dashboardPeriodType === "month") {
+          const dt = parseDateKey(state.dashboardMonthAnchorKey);
+          const y = dt.getFullYear();
+          const mIdx = dt.getMonth();
+          const daysInMonth = new Date(y, mIdx + 1, 0).getDate();
+          const list = [];
+          for (let d = 1; d <= daysInMonth; d++) {
+            list.push(toDateKey(new Date(y, mIdx, d)));
+          }
+          return list;
+        }
+
+        const startKey = state.dashboardWeekAnchorKey;
+        const list = [];
+        for (let i = 0; i < 7; i++) {
+          list.push(addDays(startKey, i));
+        }
+        return list;
+      }
+
       function renderAnalyticsDashboard() {
         const container = document.getElementById("dashboard-content");
-        const daysCount = state.dashboardRangeDays;
+        const allActions = state.actions;
+        const recurringActions = allActions.filter(isRecurringAction);
+        const weekStartDow = state.dashboardWeekStartDow;
 
-        // Build array of dateKeys ending on selectedDateKey
-        const dateKeys = [];
-        for (let i = daysCount - 1; i >= 0; i--) {
-          dateKeys.push(addDays(state.selectedDateKey, -i));
+        if (
+          state.dashboardSelectedActionId !== "ALL_ACTIONS" &&
+          !allActions.some((a) => a.id === state.dashboardSelectedActionId)
+        ) {
+          state.dashboardSelectedActionId = "ALL_ACTIONS";
         }
+
+        const dateKeys = getDashboardDateKeys();
+        const daysCount = dateKeys.length;
+        const filterActionId = state.dashboardSelectedActionId;
+
+        const topFilterActions =
+          filterActionId === "ALL_ACTIONS"
+            ? allActions
+            : allActions.filter((a) => a.id === filterActionId);
+        const topAllowedIds = new Set(topFilterActions.map((a) => a.id));
 
         let totalPlannedMin = 0;
         let totalActualMin = 0;
         const dailyStats = [];
-        const perActionMap = {};
-
-        for (const action of state.actions) {
-          perActionMap[action.id] = {
-            id: action.id,
-            name: action.name,
-            color: action.color,
-            plannedMin: 0,
-            actualMin: 0,
-            scheduledDays: 0,
-            completedDays: 0,
-          };
-        }
 
         for (const dk of dateKeys) {
-          const occs = occurrencesFor(dk);
+          const occs = occurrencesFor(dk).filter((o) =>
+            topAllowedIds.has(o.actionId),
+          );
           const dayPlanned = occs.reduce(
             (s, o) => s + (o.endMin - o.startMin),
             0,
           );
-          const daySessions = state.sessions.filter((s) => s.dateKey === dk);
+
+          const daySessions = state.sessions.filter(
+            (s) => s.dateKey === dk && topAllowedIds.has(s.actionId),
+          );
           const dayActual = daySessions.reduce(
             (s, x) =>
               s + Math.max(1, Math.round((x.endAt - x.startAt) / 60000)),
@@ -3264,28 +3443,44 @@
             plannedMin: dayPlanned,
             actualMin: dayActual,
           });
+        }
 
-          // Aggregate per action
+        const listTargetActions =
+          filterActionId === "ALL_ACTIONS"
+            ? recurringActions
+            : recurringActions.filter((a) => a.id === filterActionId);
+
+        const perActionMap = {};
+        for (const action of listTargetActions) {
+          perActionMap[action.id] = {
+            id: action.id,
+            name: action.name,
+            color: action.color,
+            plannedMin: 0,
+            actualMin: 0,
+            scheduledDays: 0,
+            completedDays: 0,
+          };
+        }
+
+        for (const dk of dateKeys) {
+          const occs = occurrencesFor(dk);
+          const daySessions = state.sessions.filter((s) => s.dateKey === dk);
+
           const occByAct = {};
           for (const o of occs) {
-            occByAct[o.actionId] =
-              (occByAct[o.actionId] || 0) + (o.endMin - o.startMin);
+            if (perActionMap[o.actionId]) {
+              occByAct[o.actionId] =
+                (occByAct[o.actionId] || 0) + (o.endMin - o.startMin);
+            }
           }
+
           const actByAct = {};
           for (const s of daySessions) {
-            actByAct[s.actionId] =
-              (actByAct[s.actionId] || 0) +
-              Math.max(1, Math.round((s.endAt - s.startAt) / 60000));
-            if (!perActionMap[s.actionId]) {
-              perActionMap[s.actionId] = {
-                id: s.actionId,
-                name: s.actionName,
-                color: s.color || "crimson",
-                plannedMin: 0,
-                actualMin: 0,
-                scheduledDays: 0,
-                completedDays: 0,
-              };
+            if (perActionMap[s.actionId]) {
+              actByAct[s.actionId] =
+                (actByAct[s.actionId] || 0) +
+                Math.max(1, Math.round((s.endAt - s.startAt) / 60000));
             }
           }
 
@@ -3305,60 +3500,140 @@
 
         const adherencePct =
           totalPlannedMin > 0
-            ? Math.min(
-                100,
-                Math.round((totalActualMin / totalPlannedMin) * 100),
-              )
+            ? Math.round((totalActualMin / totalPlannedMin) * 100)
             : totalActualMin > 0
               ? 100
               : 0;
+
+        const barWidthPct = Math.min(100, Math.max(0, adherencePct));
+        const overBarPct =
+          adherencePct > 100 ? Math.min(100, adherencePct - 100) : 0;
+
         const activeDays = dailyStats.filter((d) => d.actualMin > 0).length;
-        const avgDailyActual = Math.round(totalActualMin / daysCount);
-        const maxBarMin = Math.max(
-          60,
+        const avgDailyActual = Math.round(
+          totalActualMin / Math.max(1, daysCount),
+        );
+
+        const rawMax = Math.max(
+          30,
           ...dailyStats.map((d) => Math.max(d.plannedMin, d.actualMin)),
         );
+        const yMaxMin = Math.ceil(rawMax / 30) * 30;
+        const yTicks = [
+          yMaxMin,
+          Math.round((yMaxMin * 2) / 3),
+          Math.round(yMaxMin / 3),
+          0,
+        ];
+
+        const periodTitle =
+          state.dashboardPeriodType === "month"
+            ? parseDateKey(state.dashboardMonthAnchorKey).toLocaleDateString(
+                "en-US",
+                { month: "long", year: "numeric" },
+              )
+            : `${parseDateKey(dateKeys[0]).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+              })} – ${parseDateKey(
+                dateKeys[dateKeys.length - 1],
+              ).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}`;
 
         const actionList = Object.values(perActionMap).sort(
           (a, b) => b.actualMin + b.plannedMin - (a.actualMin + a.plannedMin),
         );
 
+        const weekDayOptions = [
+          { val: 0, label: "Sunday" },
+          { val: 1, label: "Monday" },
+          { val: 2, label: "Tuesday" },
+          { val: 3, label: "Wednesday" },
+          { val: 4, label: "Thursday" },
+          { val: 5, label: "Friday" },
+          { val: 6, label: "Saturday" },
+        ];
+
         container.innerHTML = `
+        <!-- Period & Action Selector Bar -->
+        <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-dash-period="week"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg transition ${state.dashboardPeriodType === "week" ? "bg-[#E84A43] text-white" : "bg-[#211E1D] text-stone-300 hover:bg-white/10"}">
+              This Week
+            </button>
+            <button type="button" data-dash-period="month"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg transition ${state.dashboardPeriodType === "month" ? "bg-[#E84A43] text-white" : "bg-[#211E1D] text-stone-300 hover:bg-white/10"}">
+              This Month
+            </button>
+
+            <div class="flex items-center gap-1 ml-1 bg-[#1B1817] border border-white/10 rounded-lg px-1.5 py-1">
+              <button type="button" id="dash-prev-period-btn" title="Previous"
+                class="p-1 rounded hover:bg-white/10 text-stone-300">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              <span class="text-xs font-mono-num text-stone-200 px-2 min-w-[125px] text-center">${periodTitle}</span>
+              <button type="button" id="dash-next-period-btn" title="Next"
+                class="p-1 rounded hover:bg-white/10 text-stone-300">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="dash-action-select" class="text-[11px] text-stone-400">Action:</label>
+            <select id="dash-action-select"
+              class="bg-[#1B1817] text-xs text-stone-100 px-3 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]">
+              <option value="ALL_ACTIONS" ${filterActionId === "ALL_ACTIONS" ? "selected" : ""}>All Actions</option>
+              ${recurringActions
+                .map(
+                  (a) =>
+                    `<option value="${a.id}" ${filterActionId === a.id ? "selected" : ""}>${a.name}</option>`,
+                )
+                .join("")}
+            </select>
+          </div>
+        </div>
+
         <!-- Top 4 KPI Summary Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-            <div class="text-[11px] text-stone-400">Total Actual Focus</div>
+            <div class="text-[11px] text-stone-400">Actual Time</div>
             <div class="text-xl font-bold font-mono-num text-[#E84A43] mt-1">${formatDuration(totalActualMin)}</div>
             <div class="text-[11px] text-stone-500 mt-1">Avg ${formatDuration(avgDailyActual)} / day</div>
           </div>
 
           <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-            <div class="text-[11px] text-stone-400">Total Planned Schedule</div>
+            <div class="text-[11px] text-stone-400">Planned Time</div>
             <div class="text-xl font-bold font-mono-num text-stone-100 mt-1">${formatDuration(totalPlannedMin)}</div>
-            <div class="text-[11px] text-stone-500 mt-1">Over last ${daysCount} days</div>
+            <div class="text-[11px] text-stone-500 mt-1">${periodTitle}</div>
           </div>
 
           <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-            <div class="text-[11px] text-stone-400">Productivity Adherence</div>
-            <div class="text-xl font-bold font-mono-num text-amber-400 mt-1">${adherencePct}%</div>
-            <div class="w-full h-1.5 bg-[#1D1A19] rounded-full mt-2 overflow-hidden">
-              <div style="width: ${adherencePct}%" class="h-full bg-gradient-to-r from-[#E84A43] to-amber-400"></div>
+            <div class="text-[11px] text-stone-400">Planned Completion</div>
+            <div class="text-xl font-bold font-mono-num text-stone-100 mt-1">${adherencePct}%</div>
+            <div class="w-full h-1.5 bg-[#1D1A19] rounded-full mt-2 overflow-hidden flex">
+              <div style="width: ${barWidthPct}%;" class="h-full bg-[#E84A43]"></div>
+              ${overBarPct > 0 ? `<div style="width: ${overBarPct}%;" class="h-full bg-white" title="Over 100%"></div>` : ""}
             </div>
           </div>
 
           <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-            <div class="text-[11px] text-stone-400">Active Focus Days</div>
+            <div class="text-[11px] text-stone-400">Active Days</div>
             <div class="text-xl font-bold font-mono-num text-stone-100 mt-1">${activeDays} / ${daysCount}d</div>
-            <div class="text-[11px] text-stone-500 mt-1">${Math.round((activeDays / daysCount) * 100)}% consistency rate</div>
+            <div class="text-[11px] text-stone-500 mt-1">${Math.round((activeDays / Math.max(1, daysCount)) * 100)}% days logged</div>
           </div>
         </div>
 
-        <!-- Daily Planned vs Actual Bar Chart -->
+        <!-- Bar Chart with Y-Axis Time Scale & X-Axis Day/Date -->
         <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h3 class="text-xs font-semibold text-stone-100">Planned vs Actual Trend (${daysCount === 7 ? "Last 7 Days" : "Last 30 Days"})</h3>
-              <p class="text-[11px] text-stone-400">Gray bars = Planned schedule · Crimson bars = Actual logged sessions</p>
+              <h3 class="text-xs font-semibold text-stone-100">Actual vs Planned (${periodTitle})</h3>
+              <p class="text-[11px] text-stone-400">Y-axis: Time · X-axis: ${state.dashboardPeriodType === "week" ? "Days of Week" : "Dates of Month"}</p>
             </div>
             <div class="flex items-center gap-3 text-[11px]">
               <span class="flex items-center gap-1 text-stone-400"><span class="w-2.5 h-2.5 rounded-sm bg-stone-500"></span> Planned</span>
@@ -3366,38 +3641,67 @@
             </div>
           </div>
 
-          <div class="h-44 flex items-end gap-1 sm:gap-2 pt-4 pb-1 px-1 border-b border-white/10">
-            ${dailyStats
-              .map((d) => {
-                const pHeight = Math.round((d.plannedMin / maxBarMin) * 100);
-                const aHeight = Math.round((d.actualMin / maxBarMin) * 100);
-                const dt = parseDateKey(d.dateKey);
-                const lbl =
-                  daysCount === 7
-                    ? dt.toLocaleDateString("en-US", { weekday: "short" })
-                    : String(dt.getDate());
-                return `
-                <div class="flex-1 h-full flex flex-col items-center justify-end group relative">
-                  <div class="w-full h-full flex items-end justify-center gap-0.5">
-                    <div style="height: ${pHeight}%" title="${d.dateKey} Planned: ${formatDuration(d.plannedMin)}"
-                      class="w-1/2 max-w-[14px] bg-stone-500/70 rounded-t transition-all"></div>
-                    <div style="height: ${aHeight}%" title="${d.dateKey} Actual: ${formatDuration(d.actualMin)}"
-                      class="w-1/2 max-w-[14px] bg-[#E84A43] rounded-t transition-all"></div>
-                  </div>
-                  <span class="text-[9px] font-mono-num text-stone-400 mt-1.5">${lbl}</span>
+          <div class="flex gap-2">
+            <div class="h-44 flex flex-col justify-between text-right pr-1.5 text-[10px] font-mono-num text-stone-400 select-none shrink-0">
+              ${yTicks.map((t) => `<span>${formatDuration(t)}</span>`).join("")}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="relative h-44 flex items-end gap-1 sm:gap-1.5 pt-2 px-1 border-l border-b border-white/10">
+                <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                  <div class="border-t border-white/[0.06] w-full"></div>
+                  <div class="border-t border-white/[0.06] w-full"></div>
+                  <div class="border-t border-white/[0.06] w-full"></div>
+                  <div class="w-full"></div>
                 </div>
-              `;
-              })
-              .join("")}
+
+                ${dailyStats
+                  .map((d) => {
+                    const pHeight = Math.min(
+                      100,
+                      Math.round((d.plannedMin / yMaxMin) * 100),
+                    );
+                    const aHeight = Math.min(
+                      100,
+                      Math.round((d.actualMin / yMaxMin) * 100),
+                    );
+
+                    return `
+                    <div class="relative z-10 flex-1 h-full flex flex-col items-center justify-end min-w-0">
+                      <div class="w-full h-full flex items-end justify-center gap-0.5">
+                        <div style="height: ${pHeight}%" title="${d.dateKey} · Planned: ${formatDuration(d.plannedMin)}"
+                          class="w-1/2 max-w-[14px] bg-stone-500/70 rounded-t transition-all"></div>
+                        <div style="height: ${aHeight}%" title="${d.dateKey} · Actual: ${formatDuration(d.actualMin)}"
+                          class="w-1/2 max-w-[14px] bg-[#E84A43] rounded-t transition-all"></div>
+                      </div>
+                    </div>
+                  `;
+                  })
+                  .join("")}
+              </div>
+
+              <div class="flex gap-1 sm:gap-1.5 px-1 pt-1.5">
+                ${dailyStats
+                  .map((d) => {
+                    const dt = parseDateKey(d.dateKey);
+                    const xLabel =
+                      state.dashboardPeriodType === "week"
+                        ? dt.toLocaleDateString("en-US", { weekday: "short" })
+                        : String(dt.getDate());
+                    return `<div class="flex-1 text-center text-[9px] font-mono-num text-stone-400 truncate">${xLabel}</div>`;
+                  })
+                  .join("")}
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Repeated Actions Breakdown Table & Progress Bars -->
+        <!-- Recurring Actions Only List (>100% Shown with White Bar) -->
         <div class="bg-[#2B2726] border border-white/10 rounded-2xl p-4">
-          <h3 class="text-xs font-semibold text-stone-100 mb-3">Action-by-Action Breakdown (Scheduled vs Completed)</h3>
+          <h3 class="text-xs font-semibold text-stone-100 mb-3">Recurring Actions (Daily / Weekdays)</h3>
           ${
             actionList.length === 0
-              ? `<p class="text-xs text-stone-500">No Action data available for this period.</p>`
+              ? `<p class="text-xs text-stone-500">No recurring (Daily / Weekdays) actions match this selection.</p>`
               : `
             <div class="space-y-3">
               ${actionList
@@ -3406,13 +3710,13 @@
                     ACTION_COLORS[item.color] || ACTION_COLORS.crimson;
                   const pct =
                     item.plannedMin > 0
-                      ? Math.min(
-                          100,
-                          Math.round((item.actualMin / item.plannedMin) * 100),
-                        )
+                      ? Math.round((item.actualMin / item.plannedMin) * 100)
                       : item.actualMin > 0
                         ? 100
                         : 0;
+                  const baseFill = Math.min(100, Math.max(0, pct));
+                  const extraFill = pct > 100 ? Math.min(100, pct - 100) : 0;
+
                   return `
                   <div class="bg-[#221F1E] p-3 rounded-xl border border-white/5 space-y-1.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3427,8 +3731,9 @@
                         <span class="px-2 py-0.5 rounded bg-white/5 text-stone-200 font-bold">${pct}%</span>
                       </div>
                     </div>
-                    <div class="w-full h-2 bg-[#171413] rounded-full overflow-hidden">
-                      <div style="width: ${pct}%; background-color: ${col.hex};" class="h-full rounded-full"></div>
+                    <div class="w-full h-2 bg-[#171413] rounded-full overflow-hidden flex">
+                      <div style="width: ${baseFill}%; background-color: ${col.hex};" class="h-full"></div>
+                      ${extraFill > 0 ? `<div style="width: ${extraFill}%;" class="h-full bg-white" title="Over 100% of planned time"></div>` : ""}
                     </div>
                   </div>
                 `;
@@ -3438,7 +3743,60 @@
           `
           }
         </div>
+
+        <!-- Bottom Setting: Week Start Day -->
+        <div class="bg-[#2B2726] border border-white/10 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-stone-100">Week Starts On</div>
+            <div class="text-[11px] text-stone-400">Sets the first day of the week for weekly analytics</div>
+          </div>
+          <select id="dash-week-start-select"
+            class="bg-[#1B1817] text-xs text-stone-100 px-3 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]">
+            ${weekDayOptions
+              .map(
+                (opt) =>
+                  `<option value="${opt.val}" ${weekStartDow === opt.val ? "selected" : ""}>${opt.label}</option>`,
+              )
+              .join("")}
+          </select>
+        </div>
       `;
+
+        lucide.createIcons();
+
+        container.querySelectorAll("[data-dash-period]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.dashboardPeriodType = btn.dataset.dashPeriod;
+            renderAnalyticsDashboard();
+          });
+        });
+
+        container
+          .querySelector("#dash-prev-period-btn")
+          ?.addEventListener("click", () => stepDashboardPeriod(-1));
+        container
+          .querySelector("#dash-next-period-btn")
+          ?.addEventListener("click", () => stepDashboardPeriod(1));
+
+        container
+          .querySelector("#dash-action-select")
+          ?.addEventListener("change", (e) => {
+            state.dashboardSelectedActionId = e.target.value;
+            renderAnalyticsDashboard();
+          });
+
+        container
+          .querySelector("#dash-week-start-select")
+          ?.addEventListener("change", (e) => {
+            const newDow = parseInt(e.target.value, 10);
+            state.dashboardWeekStartDow = newDow;
+            saveWeekStartDay(newDow);
+            state.dashboardWeekAnchorKey = getAlignedWeekStart(
+              state.selectedDateKey,
+              newDow,
+            );
+            renderAnalyticsDashboard();
+          });
       }
 
       // =========================================================================
@@ -4279,18 +4637,6 @@
           .addEventListener("click", () => {
             document.getElementById("dashboard-modal").classList.add("hidden");
           });
-        document.querySelectorAll(".dash-range-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.dashboardRangeDays = parseInt(btn.dataset.dashRange, 10);
-            document.querySelectorAll(".dash-range-btn").forEach((b) => {
-              b.className =
-                b === btn
-                  ? "dash-range-btn px-3 py-1 text-xs font-medium rounded-lg bg-[#E84A43] text-white"
-                  : "dash-range-btn px-3 py-1 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200";
-            });
-            renderAnalyticsDashboard();
-          });
-        });
 
         // Mobile Tab Switching
         document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
