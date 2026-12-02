@@ -1942,9 +1942,9 @@
                 ${!isCompact ? `<div class="text-[10px] font-mono-num opacity-85 mt-0.5">${fmt12(s.startMin)} – ${fmt12(s.endMin)} (${durMin}m)</div>` : ""}
               </div>
 
-              <!-- Corner Pencil Icon for Editing (No accidental click-to-edit) -->
+              <!-- Corner Pencil Icon for Editing (Visible only on hover like Planned blocks) -->
               <button type="button" data-edit-session-btn="${s.id}" title="Edit Session"
-                class="w-5 h-5 rounded-md bg-black/20 hover:bg-black/35 flex items-center justify-center shrink-0 opacity-85 hover:opacity-100 transition">
+                class="w-5 h-5 rounded-md bg-black/25 hover:bg-black/40 flex items-center justify-center shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 transition">
                 <i data-lucide="pencil" class="w-3 h-3"></i>
               </button>
             </div>
