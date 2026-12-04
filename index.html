@@ -90,6 +90,40 @@
         -webkit-appearance: none;
         margin: 0;
       }
+
+      .todo-circle-btn {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background-color: #1b1817;
+        border: 1.5px solid rgba(255, 255, 255, 0.24);
+        color: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.16s ease;
+        cursor: pointer;
+      }
+      .todo-circle-btn:hover {
+        border-color: rgba(232, 74, 67, 0.75);
+        background-color: #24201f;
+      }
+      .todo-circle-btn.is-done {
+        background-color: #e84a43;
+        border-color: #e84a43;
+        color: #ffffff;
+        box-shadow: 0 0 0 2px rgba(232, 74, 67, 0.18);
+      }
+
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+        opacity: 0.85;
+        cursor: pointer;
+      }
+      input[type="date"]::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+      }
       input[type="number"] {
         -moz-appearance: textfield;
         appearance: textfield;
@@ -689,7 +723,7 @@
                 <span id="selected-date-title">Tuesday, 1 December 2026</span>
                 <i
                   data-lucide="calendar"
-                  class="w-3.5 h-3.5 text-stone-400"
+                  class="w-3.5 h-3.5 text-stone-200 shrink-0"
                 ></i>
               </button>
 
@@ -859,20 +893,26 @@
           </button>
         </div>
 
-        <!-- Sub-Tabs: Remaining Today vs All Actions -->
+        <!-- Sub-Tabs: Remaining Today vs All Actions vs To-Do -->
         <div class="px-3.5 pt-3 pb-2 border-b border-white/5 bg-[#23201F]">
-          <div class="flex bg-[#2E2928] p-1 rounded-xl">
+          <div class="grid grid-cols-3 bg-[#2E2928] p-1 rounded-xl gap-1">
             <button
               id="tab-remaining-btn"
-              class="flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
+              class="py-1.5 text-[11px] font-medium rounded-lg bg-[#3E3837] text-white shadow transition truncate"
             >
               Remaining Today
             </button>
             <button
               id="tab-all-actions-btn"
-              class="flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition"
+              class="py-1.5 text-[11px] font-medium rounded-lg text-stone-400 hover:text-stone-200 transition truncate"
             >
               All Actions
+            </button>
+            <button
+              id="tab-todo-btn"
+              class="py-1.5 text-[11px] font-medium rounded-lg text-stone-400 hover:text-stone-200 transition truncate"
+            >
+              To-Do
             </button>
           </div>
 
@@ -1778,6 +1818,7 @@
         completionThreshold: 70,
         dashboardRangeDays: 7,
         autoSaveSession: true,
+        todos: [], // { id, text, done, createdAt }
         actions: [], // { id, name, color, startsOn, slots, phases, activeIntervals: [{startMs, endMs|null}], createdAt }
         sessions: [], // { id, actionId, actionName, color, startAt, endAt, dateKey, source }
         timer: {
@@ -1803,6 +1844,7 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.actions)) state.actions = parsed.actions;
           if (Array.isArray(parsed.sessions)) state.sessions = parsed.sessions;
+          if (Array.isArray(parsed.todos)) state.todos = parsed.todos;
           if (typeof parsed.completionThreshold === "number")
             state.completionThreshold = parsed.completionThreshold;
           if (typeof parsed.autoSaveSession === "boolean")
@@ -1818,6 +1860,7 @@
         const payload = {
           actions: state.actions,
           sessions: state.sessions,
+          todos: state.todos,
           completionThreshold: state.completionThreshold,
           autoSaveSession: state.autoSaveSession,
           pxPerMin: state.pxPerMin,
@@ -4081,19 +4124,91 @@
           .join(" | ");
       }
 
+      let editingTodoId = null;
+
+      function renderTodoList(container) {
+        const itemsHtml = (state.todos || [])
+          .map((item) => {
+            const isEditing = editingTodoId === item.id;
+            return `
+              <div data-todo-row="${item.id}" class="flex items-center gap-2.5 bg-[#2B2726] border border-white/10 rounded-xl px-3 py-2">
+                <button type="button" data-todo-toggle="${item.id}" aria-pressed="${item.done ? "true" : "false"}" title="${item.done ? "Mark undone" : "Mark done"}"
+                  class="todo-circle-btn ${item.done ? "is-done" : ""}">
+                  <i data-lucide="check" class="w-2.5 h-2.5 stroke-[3]"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                  ${
+                    isEditing
+                      ? `<input type="text" data-todo-edit-input="${item.id}" value="${item.text.replace(/"/g, "&quot;")}"
+                          class="w-full bg-[#191615] text-xs text-stone-100 px-2 py-1 rounded border border-[#E84A43] focus:outline-none" />`
+                      : `<span data-todo-text="${item.id}"
+                          class="block text-xs break-words cursor-text ${
+                            item.done
+                              ? "line-through text-stone-500"
+                              : "text-stone-100"
+                          }">${item.text}</span>`
+                  }
+                </div>
+                <button type="button" data-todo-delete="${item.id}" title="Delete"
+                  class="w-6 h-6 rounded-lg hover:bg-red-500/15 text-stone-400 hover:text-red-400 flex items-center justify-center shrink-0 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.innerHTML = `
+          <div class="space-y-2">
+            ${itemsHtml}
+            <div class="bg-[#231F1E] border border-dashed border-white/15 rounded-xl px-3 py-2">
+              <input id="todo-inline-input" type="text" placeholder="Type a task & press Enter..."
+                class="w-full bg-transparent text-xs text-stone-100 placeholder:text-stone-500 focus:outline-none" />
+            </div>
+          </div>
+        `;
+
+        if (editingTodoId) {
+          const editInp = container.querySelector(
+            `[data-todo-edit-input="${editingTodoId}"]`,
+          );
+          if (editInp) {
+            editInp.focus();
+            editInp.setSelectionRange(
+              editInp.value.length,
+              editInp.value.length,
+            );
+          }
+        }
+      }
+
       function renderActionsPanel() {
         const container = document.getElementById("actions-list-container");
         const thresholdBar = document.getElementById("threshold-control-bar");
 
         document.getElementById("tab-remaining-btn").className =
           state.rightTab === "remaining"
-            ? "flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
-            : "flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition";
+            ? "py-1.5 text-[11px] font-medium rounded-lg bg-[#3E3837] text-white shadow transition truncate"
+            : "py-1.5 text-[11px] font-medium rounded-lg text-stone-400 hover:text-stone-200 transition truncate";
 
         document.getElementById("tab-all-actions-btn").className =
           state.rightTab === "all"
-            ? "flex-1 py-1.5 text-xs font-medium rounded-lg bg-[#3E3837] text-white shadow transition"
-            : "flex-1 py-1.5 text-xs font-medium rounded-lg text-stone-400 hover:text-stone-200 transition";
+            ? "py-1.5 text-[11px] font-medium rounded-lg bg-[#3E3837] text-white shadow transition truncate"
+            : "py-1.5 text-[11px] font-medium rounded-lg text-stone-400 hover:text-stone-200 transition truncate";
+
+        const todoTabBtn = document.getElementById("tab-todo-btn");
+        if (todoTabBtn) {
+          todoTabBtn.className =
+            state.rightTab === "todo"
+              ? "py-1.5 text-[11px] font-medium rounded-lg bg-[#3E3837] text-white shadow transition truncate"
+              : "py-1.5 text-[11px] font-medium rounded-lg text-stone-400 hover:text-stone-200 transition truncate";
+        }
+
+        if (state.rightTab === "todo") {
+          thresholdBar.classList.add("hidden");
+          renderTodoList(container);
+          return;
+        }
 
         if (state.actions.length === 0) {
           thresholdBar.classList.toggle(
@@ -5596,9 +5711,114 @@
           .getElementById("tab-all-actions-btn")
           .addEventListener("click", () => {
             state.rightTab = "all";
+            editingTodoId = null;
             renderActionsPanel();
             lucide.createIcons();
           });
+
+        document
+          .getElementById("tab-todo-btn")
+          ?.addEventListener("click", () => {
+            state.rightTab = "todo";
+            renderActionsPanel();
+            lucide.createIcons();
+          });
+
+        const actionsListEl = document.getElementById("actions-list-container");
+        actionsListEl?.addEventListener("keydown", (e) => {
+          if (e.target.id === "todo-inline-input" && e.key === "Enter") {
+            e.preventDefault();
+            const val = e.target.value.trim();
+            if (!val) return;
+            if (!Array.isArray(state.todos)) state.todos = [];
+            state.todos.push({
+              id:
+                "todo_" +
+                Date.now() +
+                "_" +
+                Math.random().toString(36).slice(2, 5),
+              text: val,
+              done: false,
+              createdAt: Date.now(),
+            });
+            saveState();
+            renderActionsPanel();
+            lucide.createIcons();
+            document.getElementById("todo-inline-input")?.focus();
+          } else if (e.target.matches("[data-todo-edit-input]")) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              const id = e.target.dataset.todoEditInput;
+              const item = (state.todos || []).find((t) => t.id === id);
+              if (item) {
+                const nextText = e.target.value.trim();
+                if (nextText) item.text = nextText;
+              }
+              editingTodoId = null;
+              saveState();
+              renderActionsPanel();
+              lucide.createIcons();
+            } else if (e.key === "Escape") {
+              editingTodoId = null;
+              renderActionsPanel();
+              lucide.createIcons();
+            }
+          }
+        });
+
+        actionsListEl?.addEventListener("click", (e) => {
+          const togBtn = e.target.closest("[data-todo-toggle]");
+          if (togBtn) {
+            const item = (state.todos || []).find(
+              (t) => t.id === togBtn.dataset.todoToggle,
+            );
+            if (item) {
+              item.done = !item.done;
+              saveState();
+              renderActionsPanel();
+              lucide.createIcons();
+            }
+            return;
+          }
+
+          const delTodo = e.target.closest("[data-todo-delete]");
+          if (delTodo) {
+            const id = delTodo.dataset.todoDelete;
+            state.todos = (state.todos || []).filter((t) => t.id !== id);
+            if (editingTodoId === id) editingTodoId = null;
+            saveState();
+            renderActionsPanel();
+            lucide.createIcons();
+            return;
+          }
+
+          const textEl = e.target.closest("[data-todo-text]");
+          if (textEl) {
+            editingTodoId = textEl.dataset.todoText;
+            renderActionsPanel();
+            lucide.createIcons();
+          }
+        });
+
+        document.addEventListener("click", (e) => {
+          if (editingTodoId) {
+            const activeEditInp = document.querySelector(
+              `[data-todo-edit-input="${editingTodoId}"]`,
+            );
+            if (activeEditInp && !e.target.closest("[data-todo-row]")) {
+              const item = (state.todos || []).find(
+                (t) => t.id === editingTodoId,
+              );
+              if (item && activeEditInp.value.trim()) {
+                item.text = activeEditInp.value.trim();
+              }
+              editingTodoId = null;
+              saveState();
+              renderActionsPanel();
+              lucide.createIcons();
+            }
+          }
+        });
         document
           .getElementById("completion-threshold-input")
           .addEventListener("input", (e) => {
