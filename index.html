@@ -544,12 +544,30 @@
 
           <!-- 12-Hour Start -> End Range -->
           <div
-            class="glass-pill px-3.5 py-1 rounded-full text-xs font-mono-num text-stone-400 mb-3 flex items-center gap-2"
+            class="glass-pill px-3.5 py-1 rounded-full text-xs font-mono-num text-stone-400 mb-2 flex items-center gap-2"
           >
             <span id="timer-start-time">12:00 PM</span>
             <span>→</span>
             <span id="timer-end-time" class="text-stone-200">12:30 PM</span>
           </div>
+
+          <!-- Compact Auto-Save Toggle (Persists across reloads & applies live) -->
+          <label
+            for="timer-auto-save-checkbox"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-2.5 rounded-md bg-[#2E2928] border border-white/10 text-[11px] text-stone-300 cursor-pointer select-none hover:border-white/20 transition"
+          >
+            <input
+              id="timer-auto-save-checkbox"
+              type="checkbox"
+              checked
+              class="w-3 h-3 accent-[#E84A43] rounded cursor-pointer"
+            />
+            <span>Auto</span>
+            <span
+              id="timer-overtime-badge"
+              class="hidden font-mono-num text-[10px] text-amber-400 ml-1"
+            ></span>
+          </label>
 
           <!-- Primary Timer Controls -->
           <div class="flex items-center gap-2 w-full max-w-[310px]">
@@ -1759,17 +1777,20 @@
         rightTab: "remaining", // 'remaining' | 'all'
         completionThreshold: 70,
         dashboardRangeDays: 7,
+        autoSaveSession: true,
         actions: [], // { id, name, color, startsOn, slots, phases, activeIntervals: [{startMs, endMs|null}], createdAt }
         sessions: [], // { id, actionId, actionName, color, startAt, endAt, dateKey, source }
         timer: {
           actionId: "",
           phases: [], // Temporary session-only phases [{kind, minutes}]
           phaseIndex: 0,
-          status: "idle", // 'idle' | 'running' | 'paused'
+          status: "idle", // 'idle' | 'running' | 'paused' | 'overtime'
           phaseDurationMs: 25 * 60 * 1000,
           phaseEndsAt: null,
           remainingMs: 25 * 60 * 1000,
           startedAt: null,
+          scheduledEndAt: null,
+          overtimeStartedAt: null,
           pausedMs: 0,
           pausedAt: null,
         },
@@ -1784,6 +1805,8 @@
           if (Array.isArray(parsed.sessions)) state.sessions = parsed.sessions;
           if (typeof parsed.completionThreshold === "number")
             state.completionThreshold = parsed.completionThreshold;
+          if (typeof parsed.autoSaveSession === "boolean")
+            state.autoSaveSession = parsed.autoSaveSession;
           if (typeof parsed.pxPerMin === "number")
             state.pxPerMin = Math.min(10, Math.max(0.4, parsed.pxPerMin));
         } catch (e) {
@@ -1796,6 +1819,7 @@
           actions: state.actions,
           sessions: state.sessions,
           completionThreshold: state.completionThreshold,
+          autoSaveSession: state.autoSaveSession,
           pxPerMin: state.pxPerMin,
           updatedAt: Date.now(),
         };
@@ -1932,6 +1956,13 @@
       }
 
       function isRecurringSlotActiveOnDate(slot, targetDateKey) {
+        if (
+          slot.repeat &&
+          slot.repeat.endDate &&
+          targetDateKey > slot.repeat.endDate
+        ) {
+          return false;
+        }
         if (slot.stopFromDateKey && targetDateKey >= slot.stopFromDateKey) {
           return false;
         }
@@ -2370,7 +2401,7 @@
 
         const positioned = layoutOverlaps(daySessions);
 
-        layer.innerHTML = positioned
+        const cardsHtml = positioned
           .map((s) => {
             const top = s.startMin * state.pxPerMin;
             const durMin = s.endMin - s.startMin;
@@ -2384,7 +2415,7 @@
           <div data-session-id="${s.id}"
             style="top: ${top}px; height: ${height}px; left: calc(${leftPct}% + 2px); width: calc(${widthPct}% - 4px); background-color: ${colObj.hex}; color: ${colObj.text};"
             class="actual-session-card absolute rounded-xl px-2.5 py-1.5 shadow-md border border-white/15 flex flex-col justify-between overflow-hidden group cursor-grab active:cursor-grabbing">
-            
+
             <!-- Top Resize Handle -->
             <div data-resize="top" class="absolute top-0 inset-x-0 h-1.5 cursor-ns-resize"></div>
 
@@ -2413,6 +2444,75 @@
         `;
           })
           .join("");
+
+        layer.innerHTML = cardsHtml + renderGhostSessionBlock();
+      }
+
+      function renderGhostSessionBlock() {
+        const t = state.timer;
+        if (
+          !t.actionId ||
+          !t.startedAt ||
+          (t.status !== "running" &&
+            t.status !== "paused" &&
+            t.status !== "overtime")
+        ) {
+          return "";
+        }
+
+        const action = state.actions.find((a) => a.id === t.actionId);
+        if (!action) return "";
+
+        const startDate = new Date(t.startedAt);
+        const startDateKey = toDateKey(startDate);
+        if (startDateKey !== state.selectedDateKey) return "";
+
+        const dayBaseMs = parseDateKey(startDateKey).getTime();
+        const startMin = Math.max(
+          0,
+          Math.min(1439, (t.startedAt - dayBaseMs) / 60000),
+        );
+
+        let totalSequenceMs = 0;
+        for (const p of t.phases || []) {
+          totalSequenceMs += (parseInt(p.minutes, 10) || 0) * 60000;
+        }
+        const scheduledEndMs =
+          t.scheduledEndAt ||
+          t.startedAt + Math.max(60000, totalSequenceMs) + (t.pausedMs || 0);
+
+        const nowMs = Date.now();
+        const effectiveEndMs =
+          t.status === "overtime"
+            ? Math.max(scheduledEndMs, nowMs)
+            : Math.max(t.startedAt + 60000, scheduledEndMs);
+
+        const rawEndMin = (effectiveEndMs - dayBaseMs) / 60000;
+        const endMin = Math.max(startMin + 1, Math.min(1440, rawEndMin));
+
+        const top = startMin * state.pxPerMin;
+        const height = Math.max(20, (endMin - startMin) * state.pxPerMin);
+        const durMin = Math.max(1, Math.round(endMin - startMin));
+        const colObj = ACTION_COLORS[action.color] || ACTION_COLORS.crimson;
+        const isOvertime = t.status === "overtime";
+
+        return `
+          <div id="live-ghost-session-block"
+            style="top: ${top}px; height: ${height}px; left: 2px; width: calc(100% - 4px); background-color: ${colObj.hex}; color: ${colObj.text};"
+            class="pointer-events-none absolute rounded-xl px-2.5 py-1.5 border-2 border-dashed border-white/60 opacity-55 shadow-inner flex flex-col justify-between overflow-hidden transition-[height] duration-200">
+            <div class="min-w-0 leading-tight">
+              <div class="text-xs font-bold truncate flex items-center gap-1.5">
+                <span>${action.name}</span>
+                <span class="text-[9px] uppercase px-1.5 py-0.2 rounded bg-black/30 font-mono-num">
+                  ${isOvertime ? "Overtime · Unsaved" : "Preview"}
+                </span>
+              </div>
+              <div class="text-[10px] font-mono-num opacity-90 mt-0.5">
+                ${fmt12(Math.floor(startMin))} – ${fmt12(Math.ceil(endMin))} (${durMin}m)
+              </div>
+            </div>
+          </div>
+        `;
       }
 
       // Drag, Resize & Auto-Scroll Engine for Actual Sessions + Planned Drag-to-Actual
@@ -3561,8 +3661,27 @@
         // Toggle Button States
         const toggleText = document.getElementById("timer-toggle-text");
         const toggleIcon = document.getElementById("timer-toggle-icon");
+        const autoCb = document.getElementById("timer-auto-save-checkbox");
+        const otBadge = document.getElementById("timer-overtime-badge");
+        if (autoCb) autoCb.checked = Boolean(state.autoSaveSession);
+
+        if (
+          state.timer.status === "overtime" &&
+          otBadge &&
+          state.timer.startedAt
+        ) {
+          const elapsedMin = Math.max(
+            0,
+            Math.floor((Date.now() - state.timer.startedAt) / 60000),
+          );
+          otBadge.textContent = `+${elapsedMin}m`;
+          otBadge.classList.remove("hidden");
+        } else if (otBadge) {
+          otBadge.classList.add("hidden");
+        }
 
         if (state.timer.status === "idle") {
+          toggleBtn.disabled = false;
           toggleBtn.className =
             "flex-1 bg-[#E84A43] hover:bg-[#d63e37] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-[#E84A43]/20";
           toggleText.textContent = "Start";
@@ -3571,6 +3690,7 @@
           finishBtn.classList.add("hidden");
           cancelBtn.classList.add("hidden");
         } else if (state.timer.status === "running") {
+          toggleBtn.disabled = false;
           toggleBtn.className =
             "flex-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5";
           toggleText.textContent = "Pause";
@@ -3578,7 +3698,17 @@
           skipBtn.classList.remove("hidden");
           finishBtn.classList.remove("hidden");
           cancelBtn.classList.remove("hidden");
+        } else if (state.timer.status === "overtime") {
+          toggleBtn.disabled = true;
+          toggleBtn.className =
+            "flex-1 bg-stone-700 text-stone-300 text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 opacity-60 cursor-not-allowed";
+          toggleText.textContent = "Time Up";
+          toggleIcon.setAttribute("data-lucide", "clock");
+          skipBtn.classList.add("hidden");
+          finishBtn.classList.remove("hidden");
+          cancelBtn.classList.remove("hidden");
         } else {
+          toggleBtn.disabled = false;
           toggleBtn.className =
             "flex-1 bg-[#E84A43] hover:bg-[#d63e37] text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5";
           toggleText.textContent = "Resume";
@@ -3641,14 +3771,21 @@
             kind: "focus",
             minutes: 25,
           };
+          const totalSeqMs = (state.timer.phases || []).reduce(
+            (sum, p) => sum + (parseInt(p.minutes, 10) || 0) * 60000,
+            0,
+          );
           state.timer.status = "running";
           state.timer.phaseIndex = 0;
           state.timer.startedAt = now;
+          state.timer.scheduledEndAt = now + Math.max(60000, totalSeqMs);
+          state.timer.overtimeStartedAt = null;
           state.timer.pausedMs = 0;
           state.timer.phaseDurationMs = curPhase.minutes * 60000;
           state.timer.phaseEndsAt = now + state.timer.phaseDurationMs;
           state.timer.remainingMs = state.timer.phaseDurationMs;
           renderFocusPanel();
+          renderActualSessions();
           lucide.createIcons();
         } else if (state.timer.status === "running") {
           state.timer.status = "paused";
@@ -3746,12 +3883,27 @@
           renderFocusPanel();
           lucide.createIcons();
         } else {
-          triggerActionNotification(
-            actionName,
-            `${prevKindLabel} completed`,
-            `All phases finished for "${actionName}"`,
-          );
-          finishAndSaveTimerSession();
+          if (state.autoSaveSession) {
+            triggerActionNotification(
+              actionName,
+              `${prevKindLabel} completed`,
+              `All phases finished for "${actionName}"`,
+            );
+            finishAndSaveTimerSession();
+          } else {
+            state.timer.status = "overtime";
+            state.timer.remainingMs = 0;
+            state.timer.overtimeStartedAt =
+              state.timer.overtimeStartedAt || Date.now();
+            triggerActionNotification(
+              actionName,
+              `${prevKindLabel} time reached`,
+              `Auto is off — click Complete when done`,
+            );
+            renderFocusPanel();
+            renderActualSessions();
+            lucide.createIcons();
+          }
         }
       }
 
@@ -3774,6 +3926,7 @@
         }
 
         resetTimerToLoadedAction();
+        renderActualSessions();
       }
 
       function saveSessionWithMidnightSplit(action, startAt, endAt, source) {
@@ -3828,6 +3981,8 @@
         state.timer.status = "idle";
         state.timer.phaseIndex = 0;
         state.timer.startedAt = null;
+        state.timer.scheduledEndAt = null;
+        state.timer.overtimeStartedAt = null;
         state.timer.pausedAt = null;
         state.timer.pausedMs = 0;
         const firstPhase = state.timer.phases[0] || {
@@ -3850,6 +4005,38 @@
           } else {
             state.timer.remainingMs = rem;
             updateDialVisuals();
+          }
+        } else if (state.timer.status === "overtime") {
+          if (state.autoSaveSession) {
+            advanceOrCompleteTimer(false);
+          } else {
+            state.timer.remainingMs = 0;
+            updateDialVisuals();
+            const otBadge = document.getElementById("timer-overtime-badge");
+            if (otBadge && state.timer.startedAt) {
+              const elapsedMin = Math.max(
+                0,
+                Math.floor((Date.now() - state.timer.startedAt) / 60000),
+              );
+              otBadge.textContent = `+${elapsedMin}m`;
+              otBadge.classList.remove("hidden");
+            }
+            const ghostEl = document.getElementById("live-ghost-session-block");
+            if (ghostEl && state.timer.startedAt) {
+              const startDateKey = toDateKey(new Date(state.timer.startedAt));
+              if (startDateKey === state.selectedDateKey) {
+                const dayBaseMs = parseDateKey(startDateKey).getTime();
+                const startMin = Math.max(
+                  0,
+                  Math.min(1439, (state.timer.startedAt - dayBaseMs) / 60000),
+                );
+                const endMin = Math.max(
+                  startMin + 1,
+                  Math.min(1440, (Date.now() - dayBaseMs) / 60000),
+                );
+                ghostEl.style.height = `${Math.max(20, (endMin - startMin) * state.pxPerMin)}px`;
+              }
+            }
           }
         }
       }, 250);
@@ -3878,14 +4065,18 @@
         return action.slots
           .map((s) => {
             const timeStr = `${fmt12(s.startMin)} – ${fmt12(s.endMin)}`;
-            if (s.repeat.type === "daily") return `Daily · ${timeStr}`;
+            const untilStr = s.repeat.endDate
+              ? ` until ${s.repeat.endDate}`
+              : "";
+            if (s.repeat.type === "daily")
+              return `Daily${untilStr} · ${timeStr}`;
             if (s.repeat.type === "once")
               return `Once (${s.repeat.date}) · ${timeStr}`;
             const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
             const daysStr = (s.repeat.days || [])
               .map((d) => dayNames[d])
               .join(", ");
-            return `${daysStr} · ${timeStr}`;
+            return `${daysStr}${untilStr} · ${timeStr}`;
           })
           .join(" | ");
       }
@@ -4263,6 +4454,25 @@
                       class="w-7 h-7 rounded-lg text-xs font-semibold ${active ? "bg-[#E84A43] text-white" : "bg-[#2A2524] text-stone-400 hover:bg-white/10"}">${lbl}</button>`;
                     })
                     .join("")}
+                </div>
+              `
+                  : ""
+              }
+
+              ${
+                rType === "daily" || rType === "weekdays"
+                  ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="text-[10px] font-medium text-stone-400">Ends On (Optional)</label>
+                  <div class="flex items-center gap-1.5">
+                    <input type="date" value="${slot.repeat.endDate || ""}" data-slot-end-date="${idx}"
+                      class="bg-[#181514] text-[11px] font-mono-num text-stone-100 px-2 py-1 rounded-lg border border-white/10 focus:outline-none focus:border-[#E84A43]" />
+                    ${
+                      slot.repeat.endDate
+                        ? `<button type="button" data-slot-clear-end-date="${idx}" class="text-[10px] px-1.5 py-1 rounded bg-white/5 hover:bg-white/10 text-stone-400 hover:text-stone-200">Clear</button>`
+                        : ""
+                    }
+                  </div>
                 </div>
               `
                   : ""
@@ -5658,9 +5868,29 @@
           .getElementById("timer-finish-btn")
           .addEventListener("click", finishAndSaveTimerSession);
         document
+          .getElementById("timer-auto-save-checkbox")
+          ?.addEventListener("change", (e) => {
+            state.autoSaveSession = Boolean(e.target.checked);
+            saveState();
+            if (state.autoSaveSession && state.timer.status === "overtime") {
+              advanceOrCompleteTimer(false);
+            } else {
+              renderFocusPanel();
+              renderActualSessions();
+              lucide.createIcons();
+            }
+            showToast(
+              state.autoSaveSession
+                ? "Auto-save enabled"
+                : "Auto-save off (overtime mode)",
+            );
+          });
+
+        document
           .getElementById("timer-cancel-btn")
           .addEventListener("click", () => {
             resetTimerToLoadedAction();
+            renderActualSessions();
             showToast("Timer cancelled");
           });
 
@@ -5820,6 +6050,27 @@
               if (pos === -1) days.push(dow);
               else days.splice(pos, 1);
               modalDraftSlots[idx].repeat.days = days.sort((a, b) => a - b);
+              renderModalSlots();
+              lucide.createIcons();
+              return;
+            }
+
+            const clearEndBtn = e.target.closest("[data-slot-clear-end-date]");
+            if (clearEndBtn) {
+              const idx = parseInt(clearEndBtn.dataset.slotClearEndDate, 10);
+              modalDraftSlots[idx].repeat.endDate = "";
+              renderModalSlots();
+              lucide.createIcons();
+            }
+          });
+
+        document
+          .getElementById("action-slots-container")
+          .addEventListener("change", (e) => {
+            const endDateInp = e.target.closest("[data-slot-end-date]");
+            if (endDateInp) {
+              const idx = parseInt(endDateInp.dataset.slotEndDate, 10);
+              modalDraftSlots[idx].repeat.endDate = endDateInp.value || "";
               renderModalSlots();
               lucide.createIcons();
             }
