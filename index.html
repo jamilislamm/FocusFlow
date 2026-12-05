@@ -3559,8 +3559,42 @@
         );
       }
 
+      function getDefaultFocusMinutesForAction(action) {
+        if (Array.isArray(action.slots) && action.slots.length > 0) {
+          const durations = action.slots
+            .map((s) => computeSlotDuration(s))
+            .filter((d) => typeof d === "number" && d > 0);
+          if (durations.length > 0) {
+            return Math.min(...durations);
+          }
+        }
+        if (
+          Array.isArray(action.flexibleSchedules) &&
+          action.flexibleSchedules.length > 0
+        ) {
+          const flexDurations = action.flexibleSchedules
+            .map((f) => computeSlotDuration(f))
+            .filter((d) => typeof d === "number" && d > 0);
+          if (flexDurations.length > 0) {
+            return Math.min(...flexDurations);
+          }
+        }
+        return 25;
+      }
+
+      function getPlannedOccurrenceDurationForActionOnDate(action, dateKey) {
+        const occs = occurrencesFor(dateKey).filter(
+          (o) => o.actionId === action.id,
+        );
+        if (occs.length === 0) return null;
+        const durations = occs
+          .map((o) => Math.max(1, Math.round(o.endMin - o.startMin)))
+          .filter((d) => typeof d === "number" && d > 0);
+        return durations.length > 0 ? Math.min(...durations) : null;
+      }
+
       // Load Action into Focus Session WITHOUT auto-starting
-      function loadActionIntoFocus(actionId) {
+      function loadActionIntoFocus(actionId, options = {}) {
         if (state.timer.status !== "idle") {
           showToast("Finish or cancel the active timer first.");
           return;
@@ -3573,18 +3607,28 @@
           return;
         }
 
+        const explicitDur =
+          typeof options.overrideDurationMin === "number" &&
+          options.overrideDurationMin > 0
+            ? Math.max(1, Math.round(options.overrideDurationMin))
+            : null;
+
         state.timer.actionId = action.id;
-        // Default to 25m Focus + 5m Break if Action has no custom phases
         if (action.phases && action.phases.length > 0) {
           state.timer.phases = action.phases.map((p) => ({
             kind: p.kind,
             minutes: p.minutes,
           }));
         } else {
-          state.timer.phases = [
-            { kind: "focus", minutes: 25 },
-            { kind: "break", minutes: 5 },
-          ];
+          const datePlannedDur =
+            explicitDur ??
+            getPlannedOccurrenceDurationForActionOnDate(
+              action,
+              state.selectedDateKey,
+            );
+          const focusMins =
+            datePlannedDur ?? getDefaultFocusMinutesForAction(action);
+          state.timer.phases = [{ kind: "focus", minutes: focusMins }];
         }
 
         state.timer.phaseIndex = 0;
@@ -4784,7 +4828,7 @@
       function renderModalPhases() {
         const container = document.getElementById("action-phases-container");
         if (modalDraftPhases.length === 0) {
-          container.innerHTML = `<div class="text-[11px] text-stone-500 italic">No custom phases added (defaults to 25m Focus + 5m Break when loaded in timer).</div>`;
+          container.innerHTML = `<div class="text-[11px] text-stone-500 italic">No custom phases added (defaults to full slot duration as Focus only, with no break).</div>`;
           updatePhaseBudgetValidation();
           return;
         }
@@ -5848,7 +5892,18 @@
 
           const loadBtn = e.target.closest("[data-load-focus]");
           if (loadBtn) {
-            loadActionIntoFocus(loadBtn.dataset.loadFocus);
+            let overrideDurationMin = null;
+            const plannedCard = loadBtn.closest(".planned-block-card");
+            if (plannedCard) {
+              const stMin = parseInt(plannedCard.dataset.start, 10);
+              const enMin = parseInt(plannedCard.dataset.end, 10);
+              if (!isNaN(stMin) && !isNaN(enMin) && enMin > stMin) {
+                overrideDurationMin = enMin - stMin;
+              }
+            }
+            loadActionIntoFocus(loadBtn.dataset.loadFocus, {
+              overrideDurationMin,
+            });
             if (window.innerWidth < 1024) {
               const focusTabBtn = document.querySelector(
                 '[data-mobile-tab="focus"]',
@@ -6911,6 +6966,14 @@
                       document.getElementById(
                         "completion-threshold-input",
                       ).value = data.completionThreshold;
+                    }
+
+                    if (typeof data.autoSaveSession === "boolean") {
+                      state.autoSaveSession = data.autoSaveSession;
+                      const autoCbEl = document.getElementById(
+                        "timer-auto-save-checkbox",
+                      );
+                      if (autoCbEl) autoCbEl.checked = data.autoSaveSession;
                     }
 
                     if (
