@@ -5343,7 +5343,7 @@
             </div>
 
 <div class="flex-1 min-w-0 overflow-x-auto pb-1">
-              <div class="${state.dashboardPeriodType === "month" ? "min-w-[2240px] gap-3" : "w-full gap-2"} flex items-end px-1">
+              <div class="${state.dashboardPeriodType === "month" ? "min-w-[2850px] gap-3" : "w-full gap-2.5"} flex items-end px-1">
                 ${dailyStats
                   .map((d) => {
                     const pHeight = Math.min(
@@ -5358,25 +5358,26 @@
                       d.plannedMin > 0 ? formatDuration(d.plannedMin) : "";
                     const aLabel =
                       d.actualMin > 0 ? formatDuration(d.actualMin) : "";
+                    const bothExist = Boolean(pLabel && aLabel);
                     const isMonth = state.dashboardPeriodType === "month";
 
                     return `
-                    <div class="${isMonth ? "w-[64px] shrink-0" : "flex-1 min-w-[54px]"} flex flex-col items-center">
-                      <div class="relative w-full h-44 flex items-end justify-center pt-7 border-l border-b border-white/10">
+                    <div class="${isMonth ? "w-[92px] shrink-0" : "flex-1 min-w-[82px]"} flex flex-col items-center">
+                      <div class="relative w-full h-48 flex items-end justify-center pt-10 border-l border-b border-white/10">
                         <div class="absolute inset-x-0 top-0 border-t border-white/5 pointer-events-none"></div>
                         <div class="absolute inset-x-0 top-1/2 border-t border-white/5 pointer-events-none"></div>
 
-                        <div class="relative z-10 w-full h-full flex items-end justify-center gap-2 px-1">
-                          <div class="h-full w-6 sm:w-7 flex flex-col items-center justify-end">
+                        <div class="relative z-10 w-full h-full flex items-end justify-center gap-2.5 px-1">
+                          <div class="h-full w-8 sm:w-9 flex flex-col items-center justify-end">
                             ${
                               pLabel
-                                ? `<span class="text-[9px] font-mono-num text-stone-300 leading-none mb-1 whitespace-nowrap tracking-tight">${pLabel}</span>`
+                                ? `<span class="text-[9px] font-mono-num text-stone-400 leading-none ${bothExist ? "mb-3.5" : "mb-1"} whitespace-nowrap tracking-tight">${pLabel}</span>`
                                 : ""
                             }
                             <div style="height: ${pHeight}%" title="${d.dateKey} · Planned: ${formatDuration(d.plannedMin)}"
                               class="w-full bg-stone-500/75 border border-white/10 rounded-t transition-all"></div>
                           </div>
-                          <div class="h-full w-6 sm:w-7 flex flex-col items-center justify-end">
+                          <div class="h-full w-8 sm:w-9 flex flex-col items-center justify-end">
                             ${
                               aLabel
                                 ? `<span class="text-[9.5px] font-semibold font-mono-num text-stone-100 leading-none mb-1 whitespace-nowrap tracking-tight">${aLabel}</span>`
