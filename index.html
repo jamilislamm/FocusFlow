@@ -2641,6 +2641,8 @@
           const session = state.sessions.find((s) => s.id === sessionId);
           if (!session) return;
 
+          cleanupFloatingDragArtifacts();
+
           const resizeDir = e.target.dataset.resize || null; // 'top' | 'bottom' | null
           const st = new Date(session.startAt);
           const en = new Date(session.endAt);
@@ -2655,15 +2657,22 @@
           let currentClientY = e.clientY;
           let autoScrollRaf = null;
           let hasMoved = false;
+          let isFinished = false;
 
-          card.setPointerCapture(e.pointerId);
+          try {
+            card.setPointerCapture(e.pointerId);
+          } catch (_) {}
 
           let currentClientX = e.clientX;
           let floatingPreviewEl = null;
 
           function ensureFloatingPreview() {
             if (!floatingPreviewEl) {
+              document
+                .querySelectorAll("[data-drag-time-tooltip='1']")
+                .forEach((el) => el.remove());
               floatingPreviewEl = document.createElement("div");
+              floatingPreviewEl.dataset.dragTimeTooltip = "1";
               floatingPreviewEl.className =
                 "fixed z-50 pointer-events-none px-2.5 py-1 rounded-lg bg-[#191615] border border-white/20 text-[11px] font-mono-num text-stone-100 shadow-xl whitespace-nowrap";
               document.body.appendChild(floatingPreviewEl);
@@ -2676,9 +2685,13 @@
               floatingPreviewEl.remove();
               floatingPreviewEl = null;
             }
+            document
+              .querySelectorAll("[data-drag-time-tooltip='1']")
+              .forEach((el) => el.remove());
           }
 
           function applyDragPosition() {
+            if (isFinished) return;
             const totalDeltaY =
               currentClientY -
               startClientY +
@@ -2734,6 +2747,7 @@
           }
 
           function autoScrollLoop() {
+            if (isFinished) return;
             const rect = scrollContainer.getBoundingClientRect();
             const edgeThreshold = 55;
             let scrollDelta = 0;
@@ -2758,21 +2772,62 @@
           autoScrollRaf = requestAnimationFrame(autoScrollLoop);
 
           function onPointerMove(ev) {
+            if (isFinished) return;
             currentClientX = ev.clientX;
             currentClientY = ev.clientY;
-            if (Math.abs(currentClientY - startClientY) > 2) hasMoved = true;
+            if (
+              Math.abs(currentClientY - startClientY) > 2 ||
+              Math.abs(scrollContainer.scrollTop - startScrollTop) > 1
+            ) {
+              hasMoved = true;
+            }
             applyDragPosition();
           }
 
-          function onPointerUp() {
-            cancelAnimationFrame(autoScrollRaf);
+          function cleanupListeners() {
+            if (autoScrollRaf) {
+              cancelAnimationFrame(autoScrollRaf);
+              autoScrollRaf = null;
+            }
             card.removeEventListener("pointermove", onPointerMove);
             card.removeEventListener("pointerup", onPointerUp);
+            card.removeEventListener("pointercancel", onPointerCancel);
+            window.removeEventListener("pointerup", onPointerUp);
+            window.removeEventListener("pointercancel", onPointerCancel);
+            window.removeEventListener("blur", onPointerCancel);
+            try {
+              if (
+                card.hasPointerCapture &&
+                card.hasPointerCapture(e.pointerId)
+              ) {
+                card.releasePointerCapture(e.pointerId);
+              }
+            } catch (_) {}
             removeFloatingPreview();
+          }
 
-            if (hasMoved && card.dataset.tempStart !== undefined) {
-              const finalStart = parseInt(card.dataset.tempStart, 10);
-              const finalEnd = parseInt(card.dataset.tempEnd, 10);
+          function onPointerCancel() {
+            if (isFinished) return;
+            isFinished = true;
+            cleanupListeners();
+            renderActualSessions();
+            lucide.createIcons();
+          }
+
+          function onPointerUp() {
+            if (isFinished) return;
+            isFinished = true;
+            const tempStartVal = card.dataset.tempStart;
+            const tempEndVal = card.dataset.tempEnd;
+            cleanupListeners();
+
+            if (
+              hasMoved &&
+              tempStartVal !== undefined &&
+              tempEndVal !== undefined
+            ) {
+              const finalStart = parseInt(tempStartVal, 10);
+              const finalEnd = parseInt(tempEndVal, 10);
               const dayBase = parseDateKey(session.dateKey).getTime();
               session.startAt = dayBase + finalStart * 60000;
               session.endAt = dayBase + finalEnd * 60000;
@@ -2784,6 +2839,10 @@
 
           card.addEventListener("pointermove", onPointerMove);
           card.addEventListener("pointerup", onPointerUp);
+          card.addEventListener("pointercancel", onPointerCancel);
+          window.addEventListener("pointerup", onPointerUp);
+          window.addEventListener("pointercancel", onPointerCancel);
+          window.addEventListener("blur", onPointerCancel);
         });
 
         // Planned Timeline Double-Click + Drag to select time range & schedule Action (Desktop only)
@@ -5592,7 +5651,7 @@
       function cleanupFloatingDragArtifacts() {
         document
           .querySelectorAll(
-            ".fixed.z-50.pointer-events-none.rounded-lg, .fixed.z-50.pointer-events-none.rounded-xl",
+            "[data-drag-time-tooltip='1'], .fixed.z-50.pointer-events-none.rounded-lg, .fixed.z-50.pointer-events-none.rounded-xl",
           )
           .forEach((el) => {
             if (
