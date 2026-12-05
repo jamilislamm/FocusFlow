@@ -2410,7 +2410,7 @@
                 ${occ.actionName}
                 ${occ.isContinuation ? '<span class="ml-1 text-[9px] uppercase px-1.5 py-0.2 rounded bg-white/10 text-stone-300">continues</span>' : ""}
               </div>
-              ${!isCompact ? `<div class="text-[10px] font-mono-num text-stone-400 mt-0.5 leading-snug break-words">${fmt12(occ.startMin)} – ${fmt12(occ.endMin)} (${durMin}m)</div>` : ""}
+              ${!isCompact ? `<div class="text-[10px] font-mono-num text-stone-400 mt-0.5 leading-snug break-words">${fmt12(occ.startMin)} – ${fmt12(occ.endMin)} (${formatDuration(durMin)})</div>` : ""}
 
               <!-- Action buttons: Hover on desktop, always accessible buttons on mobile -->
               <div class="absolute top-0 right-0 flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-within:opacity-100 transition bg-[#3A3534]/95 pl-1 rounded-md">
@@ -2474,7 +2474,7 @@
             <div class="flex items-start justify-between gap-1 min-w-0">
               <div class="min-w-0 leading-tight">
                 <div class="text-xs font-bold truncate">${s.actionName}</div>
-                ${!isCompact ? `<div class="text-[10px] font-mono-num opacity-85 mt-0.5">${fmt12(s.startMin)} – ${fmt12(s.endMin)} (${durMin}m)</div>` : ""}
+                ${!isCompact ? `<div class="text-[10px] font-mono-num opacity-85 mt-0.5">${fmt12(s.startMin)} – ${fmt12(s.endMin)} (${formatDuration(durMin)})</div>` : ""}
               </div>
 
               <!-- Session Edit & Delete Buttons (Always visible on mobile, hover on desktop) -->
@@ -2560,7 +2560,7 @@
                 </span>
               </div>
               <div class="text-[10px] font-mono-num opacity-90 mt-0.5">
-                ${fmt12(Math.floor(startMin))} – ${fmt12(Math.ceil(endMin))} (${durMin}m)
+                ${fmt12(Math.floor(startMin))} – ${fmt12(Math.ceil(endMin))} (${formatDuration(durMin)})
               </div>
             </div>
           </div>
@@ -4336,7 +4336,7 @@
                 </button>
               </div>
               <div class="flex items-center justify-between text-[11px] font-mono-num text-stone-400">
-                <span>Logged: <b class="text-stone-200">${loggedMin}m</b> / ${schedMin}m</span>
+                <span>Logged: <b class="text-stone-200">${formatDuration(loggedMin)}</b> / ${formatDuration(schedMin)}</span>
                 <span>${rawPct}% (Target: ${state.completionThreshold}%)</span>
               </div>
               <div class="w-full h-1.5 bg-[#1F1C1B] rounded-full overflow-hidden flex">
